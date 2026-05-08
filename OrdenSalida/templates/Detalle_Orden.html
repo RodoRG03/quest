@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reporte de Orden de Salida</title>
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css" rel="stylesheet">
+
+    <style>
+        .header {
+          background: #333333;  /* fallback for old browsers */
+          background: -webkit-linear-gradient(to right, #dd1818, #333333);  /* Chrome 10-25, Safari 5.1-6 */
+          background: linear-gradient(to right, #dd1818, #333333); /* W3C, IE 10+/ Edge, Firefox 16+, Chrome 26+, Opera 12+, Safari 7+ */
+          color: white;
+          padding: 0px 0; /* Ajusta el relleno según sea necesario */
+        }
+
+        .boton-flotante {
+          position: fixed;
+          bottom: 20px;
+          right: 20px;
+          z-index: 1000;
+        }
+
+        /* Reducir el tamaño de la fuente para todo el documento */
+        body {
+          font-size: 8px;
+        }
+
+        /* Reducir el tamaño de los títulos */
+        h2, h3, h4, h5, h6 {
+          font-size: 15px;
+        }
+        h1 {
+          font-size: 20px;
+        }
+        /* Reducir el tamaño de los elementos de formulario */
+        input[type="text"],
+        textarea,
+        select {
+          font-size: 10px;
+        }
+
+        /* Reducir el tamaño de los botones */
+        .btn {
+          font-size: 10px;
+        }
+
+        /* Reducir el tamaño del contenido */
+        #contenido {
+          padding: 5px;
+        }
+
+        /* Reducir el tamaño del logo */
+        .logo {
+          max-width: 150px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="contenido" class="container">
+
+    <div class="row">
+        <div class="col">
+            <h1 class="text-center">Reporte de Órdenes de Salida</h1>
+        </div>
+        <div class="col text-right">
+            <img src="/static/QUES_Firma_fondo_blanco_rgb-01.png" alt="Logo" class="logo">
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col text-center">
+            <h2>Orden de Salida <strong class="text-danger">{{ orden.folio }}</strong></h2>
+        </div>
+    </div>
+
+    <!-- ENCABEZADO DE LA ORDEN DE SALIDA -->
+    <div class="row">
+        <div class="col">
+
+            <h2>Información de la Orden</h2>
+
+            <table class="table table-borderless">
+                <tbody>
+                <tr>
+                    <td><strong>Solicitante:</strong></td>
+                    <td>{{ orden.usuario_creacion }}</td>
+                    <td><strong>Planta:</strong></td>
+                    <td>{{ orden.planta }}</td>
+                    <td><strong>Tipo de Orden:</strong></td>
+                    <td>{{ orden.tipo_orden }}</td>
+                </tr>
+
+                <tr>
+                    <td><strong>Material Desperdicio:</strong></td>
+                    <td>{{ orden.subtipo_orden }}</td>
+                    <td><strong>Clave de Requerimiento:</strong></td>
+                    <td>{{ orden.clave_requerimiento }}</td>
+                    <td><strong>Cliente Proveedor:</strong></td>
+                    <td>{{ orden.Nombre_Cliente }}</td>
+                </tr>
+
+                <tr>
+                    <td><strong>Tolva:</strong></td>
+                    <td>{{ orden.Tolva }}</td>
+                    <td><strong>Regresa:</strong></td>
+                    <td>{{ orden.regresa }}</td>
+                    <td><strong>Cargo:</strong></td>
+                    <td>{{ orden.cargo }}</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+
+</div>
+
+<div class="boton-flotante">
+    <button onclick="descargarPDF()" class="btn btn-success btn-lg">
+        <i class="bi bi-cloud-download"></i>
+    </button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.9.1/html2pdf.bundle.min.js"></script>
+<script>
+    async function descargarPDF() {
+      const contenido = document.getElementById('contenido');
+
+      // Opciones para la generación del PDF
+      const opciones = {
+        margin: 0.5,
+        filename: 'reporte.pdf',
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2 },
+        jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
+      };
+
+      // Generar el PDF
+      await html2pdf().from(contenido).set(opciones).save();
+    }
+</script>
+
+</body>
+</html>

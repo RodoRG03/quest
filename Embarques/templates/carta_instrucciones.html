@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carta de Instrucciones</title>
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.9.1/html2pdf.bundle.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background-color: #fff;
+            padding: 10px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .table-common {
+            width: 100%;
+            border-collapse: collapse;
+            border: 2px solid black;
+        }
+
+        .table-common1 {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .table-header {
+            background-color: black;
+            color: white;
+            text-align: center;
+            font-weight: bold;
+            padding: 10px;
+            font-family: Tahoma;
+        }
+
+        .table-cell {
+            padding-left: 8px;
+            text-align: left;
+            font-size: 8pt;
+            font-family: Tahoma;
+        }
+
+        .table-row-bordered {
+            padding: 8px;
+            height: 50px;
+        }
+
+        .table-cell-bordered {
+            font-size: 8pt;
+            font-family: Tahoma;
+            text-align: right;
+            width: 40%;
+        }
+
+        .table-cell-bordered1 {
+            font-size: 8pt;
+            font-family: Tahoma;
+            text-align: left;
+            border-bottom: 2px solid black;
+        }
+
+        .table-row-space {
+            height: 20px;
+        }
+
+        .table-section {
+            padding: 8px;
+            margin-top: 15px;
+            font-size: 9pt;
+            font-family: Tahoma;
+        }
+
+        .table-footer {
+            height: 75px;
+        }
+
+        .boton-flotante {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+
+        .logo {
+            height: 75px;
+        }
+
+        .salto-pagina {
+            page-break-before: always;
+            break-before: page;
+            height: 0;
+            margin: 0;
+            padding: 0;
+            border: none;
+            background: none;
+        }
+    </style>
+    <script>
+        async function descargarPDF(nombreArchivo) {
+            const contenido = document.getElementById('contenido');
+
+            // Opciones para la generación del PDF
+            const opciones = {
+                margin: 0.1,
+                filename:  nombreArchivo,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2 },
+                jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
+            };
+
+            // Generar el PDF
+            await html2pdf().from(contenido).set(opciones).save();
+        }
+        // URL de la API que devuelve la imagen
+        //const logoUrl = "https://salidamaterial.questum.com:8070/OrdenSalida/api/file/?tipo=logo";
+        const logoUrl = "http://198.19.180.96:8080/OrdenSalida/api/file/?tipo=logo";
+
+        // Función para obtener la imagen desde la API
+        async function fetchLogoImage() {
+            try {
+                const response = await fetch(logoUrl);
+                if (!response.ok) {
+                    throw new Error(`Error al obtener la imagen: ${response.statusText}`);
+                }
+                // Obtener la URL del recurso
+                const blob = await response.blob();
+                const imageUrl = URL.createObjectURL(blob);
+
+                // Asignar la URL como el src de la imagen
+                const imgElement = document.getElementById("logoImg");
+                imgElement.src = imageUrl;
+            } catch (error) {
+                console.error("Error al cargar el logo:", error);
+            }
+        }
+
+        // Llamar a la función para cargar la imagen
+        fetchLogoImage();
+    </script>
+</head>
+
+
+<body>
+    <div id="contenido" class="container">
+
+        <div
+            style="position: relative; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 13pt; font-family: Tahoma; height: 80px;">
+            <img id="logoImg" src="" alt="Logo" class="logo"
+                style="position: absolute; left: 0; top: 50%; transform: translateY(-50%);">
+        </div>
+        <table class="table-common1">
+            <tr>
+                <th colspan="4" class="table-header" style="font-size:14pt;">CARTA DE INSTRUCCIONES / INSTRUCTIONS
+                    LETTER</th>
+            </tr>
+            <tr class="table-row-bordered" style="height:30px;">
+                <td colspan="2" class="table-cell-bordered">
+                    <strong>Nombre de quien envia/Sender</strong>
+                </td>
+                <td colspan="2" class="table-cell-bordered1">
+                    {{encabezado.0.sales_rep}}
+                </td>
+            </tr>
+            <tr class="table-row-bordered" style="height:30px;">
+                <td colspan="2" class="table-cell-bordered">
+                    <strong>Firma/Signature</strong>
+                </td>
+                <td colspan="2" class="table-cell-bordered1">
+                </td>
+            </tr>
+            <tr class="table-row-bordered" style="height:30px;">
+                <td colspan="2" class="table-cell-bordered">
+                    <strong>Fecha/Date</strong>
+                </td>
+                <td colspan="2" class="table-cell-bordered1">
+                    {{oracle.0.FECHA_EMBARQUE}}
+                </td>
+            </tr>
+            <tr class="table-row-bordered" style="height:30px;">
+                <td>
+                </td>
+                <td>
+                </td>
+                <td class="table-cell-bordered">
+                    <strong>No. De Embarque/Shipment Number</strong>
+                </td>
+                <td style="text-align:center; font-size:9pt; font-weight:bold; font-family:Tahoma;">
+                    {{oracle.0.SHIPPING_NUMBER}}
+                </td>
+            </tr>
+        </table>
+        <!--TABLA FACTURA-->
+        <table class="table-common">
+            <tr>
+                <td class="table-cell" style="width:15%"><strong>Factura/Invoice:</strong></td>
+                <td class="table-cell" style="width:20%">{{oracle.0.FACTURA}} </td>
+                <td class="table-cell" style="width:15%"><strong>UUID:</strong></td>
+                <td class="table-cell" style="width:50%">{{oracle.0.UUID}}</td>
+            </tr>
+            <tr class="table-row-space"></tr>
+        </table>
+        <br>
+        <!--TABLA DATOS GENERALES-->
+        <table class="table-common">
+            <tr>
+                <th colspan="4" class="table-header" style="font-size:9pt;">DATOS GENERALES / GENERAL INFORMATION</th>
+            </tr>
+            <tr>
+                <td class="table-cell" style="width: 35%;">Tipo de Operación / Type of operation:</td>
+                <td class="table-cell" style="width: 25%;"></td>
+                <td class="table-cell" style="padding: 4px; text-align: right; vertical-align: middle;">
+                    <span style="display: inline-block; vertical-align: middle;">Exportación</span>
+                    <div style="min-width: 50px; height: 20px; border: 2px solid black;
+                                text-align: center; line-height: 18px; font-weight: bold;
+                                display: inline-block; margin-left: 10px; vertical-align: middle;">
+                    </div>
+                </td>
+                <td class="table-cell" style="width: 10%;"></td>
+            </tr>
+            <tr>
+                <td class="table-cell" style="vertical-align: middle;">
+                    Regimen:
+                </td>
+                <td class="table-cell" style="padding: 4px; text-align: right; vertical-align: middle;">
+                    <span style="display: inline-block; vertical-align: middle;">Definitivo</span>
+                    <div style="min-width: 50px; height: 20px; border: 2px solid black;
+                                text-align: center; line-height: 18px; font-weight: bold;
+                                display: inline-block; margin-left: 10px; vertical-align: middle;">
+                    </div>
+                </td>
+                <td class="table-cell" style="padding: 4px; text-align: right; vertical-align: middle;">
+                    <span style="display: inline-block; vertical-align: middle;">Temporal</span>
+                    <div style="min-width: 50px; height: 20px; border: 2px solid black;
+                                text-align: center; line-height: 18px; font-weight: bold;
+                                display: inline-block; margin-left: 10px; vertical-align: middle;">
+                    </div>
+                </td>
+                <td class="table-cell" style="vertical-align: middle;"></td>
+            </tr>
+            <tr>
+                <td colspan="4" class="table-cell" style="width:100%;"> Nodo de exportación:</td>
+            </tr>
+            <tr>
+                <td colspan="4" class="table-cell" style="width:100%;"> Incoterm: {{oracle.0.INCOTERM}}</td>
+            </tr>
+            <tr>
+                <td colspan="4" class="table-cell" style="width:100%;"> Aduana de Salida:</td>
+            </tr>
+            <tr class="table-row-space"></tr>
+            <tr>
+                <td colspan="4" class="table-cell" style="width:100%;">
+                    <STRong> OTROS CASOS (EN CASO DE SER MARITIMO / SEA FREIGHT):</STRong>
+                </td>
+            </tr>
+            <tr>
+                <td colspan="4" class="table-cell" style="width:100%;"> B/L#.</td>
+            </tr>
+            <tr>
+                <td colspan="4" class="table-cell" style="width:100%;"> Número de contenedor / Container number</td>
+            </tr>
+            <tr>
+                <td colspan="4" class="table-cell" style="width:100%;"> Naviera a utilizar / Sea freighter</td>
+            </tr>
+            <tr class="table-row-space"></tr>
+            <tr>
+                <td colspan="4" class="table-cell" style="width:100%;">
+                    <STRong>DOCUMENTOS ANEXOS:</STRong>
+                </td>
+            </tr>
+            <tr>
+                <td colspan="4">
+                    <table style="width: 100%;">
+                        <tr>
+                            <td class="table-cell"
+                                style="padding: 4px; text-align: right; vertical-align: middle; width: 40%;">
+                                <span style="display: inline-block; vertical-align: middle;">
+                                    CFDI/XML
+                                </span>
+                                <div style="min-width: 50px; height: 20px; border: 2px solid black;
+                                        text-align: center; line-height: 18px; font-weight: bold;
+                                        display: inline-block; margin-left: 10px; vertical-align: middle;">
+                                </div>
+                            </td>
+                            <td class="table-cell" style="width: 10%;">
+                            </td>
+                            <td class="table-cell"
+                                style="padding: 4px; text-align: right; vertical-align: middle; width: 40%;">
+                                <span style="display: inline-block; vertical-align: middle;">
+                                    Cert. De analisis / Certificate of analysis
+                                </span>
+                                <div style="min-width: 50px; height: 20px; border: 2px solid black;
+                                        text-align: center; line-height: 18px; font-weight: bold;
+                                        display: inline-block; margin-left: 10px; vertical-align: middle;">
+                                </div>
+                            </td>
+                            <td class="table-cell" style="width: 10%;">
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="table-cell"
+                                style="padding: 4px; text-align: right; vertical-align: middle; width: 40%;">
+                                <span style="display: inline-block; vertical-align: middle;">
+                                    Bill of Lading (Maritimo Importacion)
+                                </span>
+                                <div style="min-width: 50px; height: 20px; border: 2px solid black;
+                                        text-align: center; line-height: 18px; font-weight: bold;
+                                        display: inline-block; margin-left: 10px; vertical-align: middle;">
+                                </div>
+                            </td>
+                            <td class="table-cell" style="width: 10%;">
+                            </td>
+                            <td class="table-cell"
+                                style="padding: 4px; text-align: right; vertical-align: middle; width: 40%;">
+                                <span style="display: inline-block; vertical-align: middle;">
+                                    Cert. De Calidad / Quality certificate
+                                </span>
+                                <div style="min-width: 50px; height: 20px; border: 2px solid black;
+                                        text-align: center; line-height: 18px; font-weight: bold;
+                                        display: inline-block; margin-left: 10px; vertical-align: middle;">
+                                </div>
+                            </td>
+                            <td class="table-cell" style="width: 10%;">
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="table-cell"
+                                style="padding: 4px; text-align: right; vertical-align: middle; width: 40%;">
+                                <span style="display: inline-block; vertical-align: middle;">
+                                    Certificado de origen / Certificate of origin
+                                </span>
+                                <div style="min-width: 50px; height: 20px; border: 2px solid black;
+                                        text-align: center; line-height: 18px; font-weight: bold;
+                                        display: inline-block; margin-left: 10px; vertical-align: middle;">
+                                </div>
+                            </td>
+                            <td class="table-cell" style="width: 10%;">
+                            </td>
+                            <td class="table-cell"
+                                style="padding: 4px; text-align: right; vertical-align: middle; width: 40%;">
+                                <span style="display: inline-block; vertical-align: middle;">
+                                    Factura Comercial / Commercial Invoice
+                                </span>
+                                <div style="min-width: 50px; height: 20px; border: 2px solid black;
+                                        text-align: center; line-height: 18px; font-weight: bold;
+                                        display: inline-block; margin-left: 10px; vertical-align: middle;">
+                                </div>
+                            </td>
+                            <td class="table-cell" style="width: 10%;">
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="table-cell"
+                                style="padding: 4px; text-align: right; vertical-align: middle; width: 40%;">
+                                <span style="display: inline-block; vertical-align: middle;">
+                                    Packing List
+                                </span>
+                                <div style="min-width: 50px; height: 20px; border: 2px solid black;
+                                        text-align: center; line-height: 18px; font-weight: bold;
+                                        display: inline-block; margin-left: 10px; vertical-align: middle;">
+                                </div>
+                            </td>
+                            <td class="table-cell" style="width: 10%;">
+                            </td>
+                            <td class="table-cell"
+                                style="padding: 4px; text-align: right; vertical-align: middle; width: 40%;">
+                                <span style="display: inline-block; vertical-align: middle;">
+                                    CFDI Valor Cero
+                                </span>
+                                <div style="min-width: 50px; height: 20px; border: 2px solid black;
+                                        text-align: center; line-height: 18px; font-weight: bold;
+                                        display: inline-block; margin-left: 10px; vertical-align: middle;">
+                                </div>
+                            </td>
+                            <td class="table-cell" style="width: 10%;">
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="table-cell"
+                                style="padding: 4px; text-align: right; vertical-align: middle; width: 40%;">
+                                <span style="display: inline-block; vertical-align: middle;">
+                                    Carta Porte
+                                </span>
+                                <div style="min-width: 50px; height: 20px; border: 2px solid black;
+                                        text-align: center; line-height: 18px; font-weight: bold;
+                                        display: inline-block; margin-left: 10px; vertical-align: middle;">
+                                </div>
+                            </td>
+                            <td class="table-cell" style="width: 10%;">
+                            <td class="table-cell" colspan="2"
+                                style="padding: 4px; text-align: right; vertical-align: middle; width: 40%;">
+                                <span style="display: inline-block; vertical-align: middle;">
+                                    Otros
+                                </span>
+                                <div style="min-width: 80%; height: 20px; border-bottom: 2px solid black;
+                                        text-align: center; line-height: 18px; font-weight: bold;
+                                        display: inline-block; margin-left: 10px; vertical-align: middle;">
+                                </div>
+                            </td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+        </table>
+        <br>
+        <!--TABLA DATOS MERCANCIA-->
+        <table class="table-common">
+            <tr>
+                <th colspan="4" class="table-header" style="font-size:9pt;">DATOS DE LA MERCANCIA / CARGO DETAILS (FAVOR
+                    DE ANEXAR INFORMACION EN CASO DE SER MUY AMPLIA)</th>
+            </tr>
+            <tr>
+                <td class="table-cell" style="width: 25%; text-align: right;">Descripción/ Description:</td>
+                <td class="table-cell" style="border-bottom: 2px solid black;" colspan="2">
+                    <div>
+                        {% for d in descripciones_list_oracle %}
+                        <span>{{  d  }}, </span>
+                        {% endfor %}
+                    </div>
+
+                </td>
+                <td class="table-cell" style="width: 3%;"></td>
+            </tr>
+            <tr>
+                <td class="table-cell" style="width: 25%; text-align: right;">Fracción arancelaria / Tariff Fraction
+                </td>
+                <td class="table-cell" style="border-bottom: 2px solid black;" colspan="2">
+                    {{fraccion}}
+                </td>
+                <td class="table-cell" style="width: 3%;"></td>
+            </tr>
+            <tr>
+                <td class="table-cell" style="width: 25%; text-align: right;">Cantidad / Quantity</td>
+                <td class="table-cell" style="border-bottom: 2px solid black; width: 20%;">
+                    {{piezasTot}}
+                </td>
+                <td class="table-cell" style="border-bottom: 2px solid black;"> Pieces
+                </td>
+                <td class="table-cell" style="width: 3%;"></td>
+            </tr>
+            <tr>
+                <td class="table-cell" style="width: 25%; text-align: right;">Peso Bruto / Gross Weight</td>
+                <td class="table-cell" style="border-bottom: 2px solid black; width: 20%;">
+                    {{Peso_Bruto}}
+                </td>
+                <td class="table-cell" style="border-bottom: 2px solid black;"> KG
+                </td>
+                </td>
+                <td class="table-cell" style="width: 3%;"></td>
+            </tr>
+            <tr>
+                <td class="table-cell" style="width: 25%; text-align: right;">Peso Neto / Net Weight</td>
+                <td class="table-cell" style="border-bottom: 2px solid black; width: 20%;">
+                    {{PESO_NETO}}
+                </td>
+                <td class="table-cell" style="border-bottom: 2px solid black;"> KG
+                </td>
+                </td>
+                <td class="table-cell" style="width: 3%;"></td>
+            </tr>
+            <tr>
+                <td class="table-cell" style="width: 25%; text-align: right;">Bultos</td>
+                <td class="table-cell" style="border-bottom: 2px solid black; width: 20%;">
+                    {{cantidad_pallets}}
+                </td>
+                <td class="table-cell" style="border-bottom: 2px solid black;"> Bultos
+                </td>
+                </td>
+                <td class="table-cell" style="width: 3%;"></td>
+            </tr>
+            <tr class="table-row-space"></tr>
+        </table>
+        <div class="salto-pagina"></div>
+        <br>
+        <!--TABLA DOMICILIO FISCAL-->
+        <table class="table-common">
+            <tr>
+                <th colspan="4" class="table-header" style="font-size:9pt;">DOMICILIO FISCAL / TAX ADDRESS proveedor -
+                    exportador</th>
+            </tr>
+            <tr>
+                <td class="table-cell" style="width: 25%; text-align: right;">Nombre / Name:</td>
+                <td class="table-cell" style="border-bottom: 2px solid black;" colspan="2">
+                    {{oracle.0.RAZON_SOCIAL}}
+                </td>
+                <td class="table-cell" style="width: 3%;"></td>
+            </tr>
+            <tr>
+                <td class="table-cell" style="width: 25%; text-align: right;">Tax ID:</td>
+                <td class="table-cell" style="border-bottom: 2px solid black;" colspan="2">
+                    {{oracle.0.RFC}}
+                </td>
+                <td class="table-cell" style="width: 3%;"></td>
+            </tr>
+            <tr>
+                <td class="table-cell" style="width: 25%; text-align: right;">Dom. Fiscal:</td>
+                <td class="table-cell" style="border-bottom: 2px solid black;" colspan="2">
+                    {{oracle.0.DIRECCION}}
+                </td>
+                <td class="table-cell" style="width: 3%;"></td>
+            </tr>
+            <tr>
+                <td class="table-cell" style="width: 25%; text-align: right;">Contacto / Contact:</td>
+                <td class="table-cell" style="border-bottom: 2px solid black;" colspan="2">
+                </td>
+                <td class="table-cell" style="width: 3%;"></td>
+            </tr>
+            <tr>
+                <td class="table-cell" style="width: 25%; text-align: right;">Teléfono y Fax:</td>
+                <td class="table-cell" style="border-bottom: 2px solid black;" colspan="2">
+                    {{oracle.0.TELEFONO}}
+                </td>
+                <td class="table-cell" style="width: 3%;"></td>
+            </tr>
+            <tr class="table-row-space"></tr>
+        </table>
+        <br>
+        <!--TABLA EMBARCADO EN-->
+        <table class="table-common">
+            <tr>
+                <th colspan="4" class="table-header" style="font-size:9pt;">EMBARCADOR EN / SHIPPER:</th>
+            </tr>
+
+            <tr>
+                <td class="table-cell" style="width: 25%; text-align: right;">Nombre / Name:</td>
+                <td class="table-cell" style="border-bottom: 2px solid black;" colspan="2">
+                    {{data_prov.razon_social}}
+                </td>
+                <td class="table-cell" style="width: 3%;"></td>
+            </tr>
+
+            <tr>
+                <td class="table-cell" style="width: 25%; text-align: right;">Tax ID:</td>
+                <td class="table-cell" style="border-bottom: 2px solid black;" colspan="2">
+                    {{data_prov.rfc_proveedor}}
+                </td>
+                <td class="table-cell" style="width: 3%;"></td>
+            </tr>
+
+            <tr>
+                <td class="table-cell" style="width: 25%; text-align: right;">Dom. Fiscal:</td>
+                <td class="table-cell" style="border-bottom: 2px solid black;" colspan="2">
+                     {{data_prov.direccion}}
+                </td>
+                <td class="table-cell" style="width: 3%;"></td>
+            </tr>
+
+            <tr>
+                <td class="table-cell" style="width: 25%; text-align: right;">Origen / Origin:</td>
+                <td class="table-cell" style="border-bottom: 2px solid black;" colspan="2">
+                </td>
+                <td class="table-cell" style="width: 3%;"></td>
+            </tr>
+
+            <tr>
+                <td class="table-cell" style="width: 25%; text-align: right;">Contacto / Contact:</td>
+                <td class="table-cell" style="border-bottom: 2px solid black;" colspan="2">
+                    {{data_prov.contacto}}
+                </td>
+                <td class="table-cell" style="width: 3%;"></td>
+            </tr>
+
+            <tr>
+                <td class="table-cell" style="width: 25%; text-align: right;">Teléfono y Fax:</td>
+                <td class="table-cell" style="border-bottom: 2px solid black;" colspan="2">
+                    {{data_prov.telefono}}
+                </td>
+                <td class="table-cell" style="width: 3%;"></td>
+            </tr>
+            <tr class="table-row-space"></tr>
+        </table>
+        <br>
+        <!--TABLA DESTINO FINAL-->
+        <table class="table-common">
+            <tr>
+                <th colspan="4" class="table-header" style="font-size:9pt;">DATOS DEL DESTINO FINAL / IMPORTER:</th>
+            </tr>
+            <tr>
+                <td class="table-cell" style="width: 25%; text-align: right;">Nombre / Name:</td>
+                <td class="table-cell" style="border-bottom: 2px solid black;" colspan="2">
+                    {{oracle.0.RAZON_SOCIAL_SHIP}}
+                </td>
+                <td class="table-cell" style="width: 3%;"></td>
+            </tr>
+            <tr>
+                <td class="table-cell" style="width: 25%; text-align: right;">Domicilio / Address</td>
+                <td class="table-cell" style="border-bottom: 2px solid black;" colspan="2">
+                    {{oracle.0.SHIP_TO_ADDRESS}}
+                </td>
+                <td class="table-cell" style="width: 3%;"></td>
+            </tr>
+            <tr>
+                <td class="table-cell" style="width: 25%; text-align: right;">Contacto / Contact:</td>
+                <td class="table-cell" style="border-bottom: 2px solid black;" colspan="2">
+                    {{incortem_data.Customer_Contact}} / {{incortem_data.Customer_Phone_Number}}
+                </td>
+                <td class="table-cell" style="width: 3%;"></td>
+            </tr>
+            <tr class="table-row-space"></tr>
+        </table>
+        <br>
+        <!--TABLA TRANSPORTISTA-->
+        <table class="table-common">
+
+            <tr>
+                <th colspan="4" class="table-header" style="font-size:9pt;">TRANSPORTISTA / CARRIER:</th>
+            </tr>
+            <tr>
+                <td colspan="4">
+                    <table style="width: 100%;">
+                        <tr>
+                            <td class="table-cell" colspan="2"></td>
+                            <td class="table-cell" style="width: 15%; text-align: left;">Caja - Unidad No.</td>
+                            <td class="table-cell" style=" border-bottom: 2px solid black;">
+                                {{transporte.0.caja}}
+                            </td>
+                            <td class="table-cell" style="width: 3%;"></td>
+                        </tr>
+                        <tr>
+                            <td class="table-cell" style="width: 25%; text-align: right;">Linea de Transporte / Carrier
+                            </td>
+                            <td class="table-cell" style="width: 40%; border-bottom: 2px solid black;">
+                                 {{transporte.0.nombre_transporte}}
+                            </td>
+                            <td class="table-cell" style="width: 15%; text-align: left;">Trailer No</td>
+                            <td class="table-cell" style=" border-bottom: 2px solid black;">
+                                 {{transporte.0.trailer}}
+                            </td>
+                            <td class="table-cell" style="width: 3%;"></td>
+                        </tr>
+                        <tr>
+                            <td class="table-cell" style="width: 25%; text-align: right;">Operador / Driver</td>
+                            <td class="table-cell" style="width: 40%; border-bottom: 2px solid black;">
+                                 {{transporte.0.transportista}}
+                            </td>
+                            <td class="table-cell" style="width: 15%; text-align: left;">Placas / Plates</td>
+                            <td class="table-cell" style=" border-bottom: 2px solid black;">
+                                 {{transporte.0.placas}}
+                            </td>
+                            <td class="table-cell" style="width: 3%;"></td>
+                        </tr>
+                        <tr>
+                            <td class="table-cell" style="width: 25%; text-align: right;">SCAC (opcional - expeditado)
+                            </td>
+                            <td class="table-cell" style="width: 40%; border-bottom: 2px solid black;">
+                                 {{transporte.0.scac}}
+                            </td>
+                            <td class="table-cell" style="width: 15%; text-align: left;">Sello / Seal</td>
+                            <td class="table-cell" style=" border-bottom: 2px solid black;">
+                                 {{encabezado.0.sello}}
+                            </td>
+                            <td class="table-cell" style="width: 3%;"></td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+            <tr class="table-row-space"></tr>
+        </table>
+
+    </div>
+
+    <div class="boton-flotante">
+            <button onclick="descargarPDF(`CartaInstrucciones-{{encabezado.0.folio}}.pdf`)" class="btn btn-success btn-lg">
+                <i class="bi bi-cloud-download"></i>
+            </button>
+        </div>
+</body>
+
+</html>

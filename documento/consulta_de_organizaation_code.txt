@@ -1,0 +1,46 @@
+SELECT * FROM [SingleSignOnMcx].[dbo].[PlantasMcx];
+
+SELECT * FROM OrdenesSalida.dbo.usuario_plantasusuario
+
+
+SELECT * FROM OrdenesSalida.dbo.usuario_planta;
+
+select * from OrdenesSalida.dbo.usuario_customuser1;
+----
+--Nonomina =91149
+
+
+--slectedItem plantasXususario
+SELECT * FROM OrdenesSalida.dbo.usuario_plantasusuario
+where Nonomina =91149 and is_active=1;
+
+
+-- ejecutar sp 
+
+sp_ConsultaOrganitationCode(NoNomina,id_planta, out OrganitationCode)
+
+
+
+if Exists (SELECT 1 FROM OrdenesSalida.dbo.usuario_plantasusuario
+			where Nonomina =@Nonomina and is_active=1)
+
+
+
+ELSE 
+
+MESESAJE = '';
+
+
+#####################################################################
+
+SELECT TRIM(OrganizationCode)  FROM SingleSignOnMcx.dbo.PlantasMcx
+ where TRIM(ClavePlanta) in (SELECT TRIM(p.ClavePlanta) FROM OrdenesSalida.dbo.usuario_plantasusuario pu
+							Left Join OrdenesSalida.dbo.usuario_planta p ON pu.ClavePlanta_id = p.id
+							where pu.Nonomina =91149 and pu.is_active=1)
+
+
+
+	SELECT TRIM(p.ClavePlanta) FROM OrdenesSalida.dbo.usuario_plantasusuario pu
+	Left Join OrdenesSalida.dbo.usuario_planta p ON pu.ClavePlanta_id = p.id
+	where pu.Nonomina =91149 and pu.is_active=1;
+

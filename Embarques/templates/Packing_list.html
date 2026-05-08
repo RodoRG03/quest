@@ -1,0 +1,255 @@
+    <!DOCTYPE html>
+    <html lang="es">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Packing List</title>
+        <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css" rel="stylesheet">
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.9.1/html2pdf.bundle.min.js"></script>
+        <style>
+            body {
+                font-family: Tahoma;
+                background-color: #f4f4f4;
+                margin: 0;
+                padding: 20px;
+                line-height: 1.6;
+            }
+            .container {
+                max-width: 800px;
+                margin: 0 auto;
+                background-color: #fff;
+                padding: 10px;
+                border-radius: 8px;
+                box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            }
+
+            th {
+                background-color: black;
+                color: white;
+                text-align:center;
+            }
+
+            .boton-flotante {
+              position: fixed;
+              bottom: 20px;
+              right: 20px;
+              z-index: 1000;
+            }
+
+            .logo {
+                height: 75px;
+            }
+        </style>
+        <script>
+        async function descargarPDF(nombreArchivo) {
+            const contenido = document.getElementById('contenido');
+
+            // Opciones para la generación del PDF
+            const opciones = {
+                margin: 0.1,
+                filename:  nombreArchivo,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2 },
+                jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
+            };
+
+            // Generar el PDF
+            await html2pdf().from(contenido).set(opciones).save();
+        }
+            // URL de la API que devuelve la imagen
+    const logoUrl = "http://198.19.180.96:8080/OrdenSalida/api/file/?tipo=logo";
+    //const logoUrl = "https://test-salidamaterial.questum.net:8070/OrdenSalida/api/file/?tipo=logo";
+
+    // Función para obtener la imagen desde la API
+    async function fetchLogoImage() {
+        try {
+            const response = await fetch(logoUrl);
+            if (!response.ok) {
+                throw new Error(`Error al obtener la imagen: ${response.statusText}`);
+            }
+            // Obtener la URL del recurso
+            const blob = await response.blob();
+            const imageUrl = URL.createObjectURL(blob);
+
+            // Asignar la URL como el src de la imagen
+            const imgElement = document.getElementById("logoImg");
+            imgElement.src = imageUrl;
+        } catch (error) {
+            console.error("Error al cargar el logo:", error);
+        }
+    }
+
+    // Llamar a la función para cargar la imagen
+    fetchLogoImage();
+    </script>
+    </head>
+
+
+    <body>
+        <div id="contenido" class="container">
+
+          <div style="position: relative; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 13pt; font-family: Tahoma; height: 80px;">
+            <img id="logoImg" src="" alt="Logo" class="logo"
+             style="position: absolute; left: 0; top: 50%; transform: translateY(-50%);">
+            <strong>PACKING LIST/LISTA DE EMPAQUE</strong>
+          </div>
+
+
+            <table style="
+                    width: 100%;
+                    border-collapse: collapse;">
+              <tr >
+                <td colspan='3' style="text-align:left; width: 100%; font-size:10pt; font-family: Tahoma;">
+                  <strong>Supplier / Proveedor: </strong> {{oracle.0.RAZON_SOCIAL}}
+                </td>
+              </tr>
+              <tr >
+                <td colspan='3' style="text-align:left; width: 100%; font-size:10pt; font-family: Tahoma;">
+                  <strong>Address / Dirección:</strong> {{oracle.0.DIRECCION}}
+                </td>
+              </tr>
+              <tr >
+                <td colspan='3'  style="width: 100%; text-align: right;">
+                  <table style="width: 200px;
+                    border-collapse: collapse;
+                    border: 2px solid black;
+                    margin-left: auto;">
+                    <tr>
+                      <th style="padding: 5px; text-align: center; font-size:9pt; font-family: Tahoma;">Date Shipped/ Fecha de Embarque</th>
+                    </tr>
+                    <tr>
+                      <td style="text-align: center; font-size:9pt; font-family: Tahoma;">{{oracle.0.FECHA_EMBARQUE}}</td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+              <tr style="height:20px;"></tr>
+              <tr>
+                <td colspan='3'  style="width: 100%; text-align: right;">
+                  <table style="width: 200px;
+                    border-collapse: collapse;
+                    border: 2px solid black;
+                    margin-left: auto;">
+                    <tr>
+                      <th style="padding: 5px; text-align: center; font-size:9pt; font-family: Tahoma;">Shipping Number/ Número de embarque</th>
+                    </tr>
+                    <tr>
+                      <td style="text-align: center; font-size:9pt; font-family: Tahoma;">{{encabezado.0.folio}}</td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+              <tr style="height:20px;"></tr>
+              <tr>
+                <td style="width: 45%; " >
+                  <table style="width: 100%;
+                    border-collapse: collapse;
+                    border: 2px solid black;">
+                    <tr>
+                      <th style="padding: 5px; text-align: left; font-size:10pt; font-family: Tahoma;">Bill To / Facturado a:</th>
+                    </tr>
+                    <tr>
+                      <td style="text-align: left; height:100px; font-size:9pt; vertical-align:top; font-family: Tahoma;">{{oracle.0.RAZON_SOCIAL_BILL}}<br>{{oracle.0.BILL_TO_ADDRESS}}</td>
+                    </tr>
+                  </table>
+                </td>
+                <td style="width: 10%; "  >
+                </td>
+                <td style="width: 45%; "  >
+                  <table style="width: 100%;
+                    border-collapse: collapse;
+                    border: 2px solid black;">
+                    <tr>
+                      <th style="padding: 5px; text-align: left; font-size:10pt; font-family: Tahoma;">Ship to / Embarcado a:</th>
+                    </tr>
+                    <tr>
+                      <td style="text-align: left; height:100px; font-size:9pt; vertical-align:top; font-family: Tahoma;">{{oracle.0.RAZON_SOCIAL_SHIP}}<br>{{oracle.0.SHIP_TO_ADDRESS}}</td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+            </table>
+            <br>
+
+            <table style="
+                    width: 100%;
+                    border-collapse: collapse;
+                    border: 2px solid black;
+                    table-layout: fixed;">
+              <tr>
+                <th style="width:11%; font-size:7pt; font-family: Tahoma;">INVOICE / FACTURA</th>
+                <th style="width:9%; font-size:7pt; font-family: Tahoma;">ITEM / ARTÍCULO</th>
+                <th style="width:9%; font-size:7pt; font-family: Tahoma;">QUANTITY / CANTIDAD</th>
+                <th style="width:10%; font-size:7pt; font-family: Tahoma;">PART NUMBER / NÚMERO DE PARTE</th>
+                <th style="width:23%; font-size:7pt; font-family: Tahoma;">DESCRIPTION / DESCRIPCIÓN</th>
+                <th style="width:10%; font-size:7pt; font-family: Tahoma;">NET WEIGHT / PESO NETO</th>
+                <th style="width:14%; font-size:7pt; font-family: Tahoma;">GROSS WEIGHT / PESO BRUTO</th>
+                <th style="width:10%; font-size:7pt; font-family: Tahoma;">PACKAGES / BULTOS</th>
+              </tr>
+              <!-- <tr style=" height:25px;">
+                <td style="border: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;">ORACLE FACTURA </td>
+                <td style="border: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;">AUTOINCREMENTABLE </td>
+                <td style="border: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;">ORACLE QUANTITY</td>
+                <td style="border: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;">ORACLE ITEM </td>
+                <td style="border: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;">ORACLE ITEM_DESCRIPTION </td>
+                <td style="border: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;">ORACLE PESO_NETO </td>
+                <td style="border: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;">PESO_NETO + PESO NETO EMP </td>
+                <td style="border: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;">CANT PALLET ITEM </td>
+              </tr> -->
+
+    <tbody>
+        {% for registro in oracle %}
+            <tr style="height:25px;">
+                <td style="border: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;">
+                    {{ registro.FACTURA  }}
+                </td>
+                <td style="border: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;">
+                    {{ forloop.counter }}
+                </td>
+                <td style="border: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;">
+                    {{ registro.QUANTITY }}
+                </td>
+                <td style="border: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;">
+                    {{ registro.ITEM }}
+                </td>
+                <td style="border: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;">
+                    {{ registro.ITEM_DESCRIPTION }}
+                </td>
+                <td style="border: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;">
+                    {{ registro.PESO_NETO }}
+                </td>
+                <td style="border: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;">
+                    {{ registro.PESO_BRUTO }}
+                </td>
+                <td style="border: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;">
+                    {{ registro.CANT_PALLET}}
+                </td>
+            </tr>
+        {% endfor %}
+    </tbody>
+            </table>
+
+            <br>
+
+            <table style="
+                    width: 100%;
+                    border-collapse: collapse;
+                    border: 2px solid black;
+                    table-layout: fixed;">
+              <tr>
+                <th style="width:100%; text-align:left; font-size:10pt; font-family: Tahoma;">UUID</th>
+              </tr>
+              <tr style="height:80px;">
+                <td style="border: 2px solid black; font-size:10pt; font-family: Tahoma; vertical-align:top;" > {{oracle.0.UUID}} </td>
+              </tr>
+            </table>
+        </div>
+
+        <div class="boton-flotante">
+            <button onclick="descargarPDF(`PackingList-{{encabezado.0.folio}}.pdf`)" class="btn btn-success btn-lg">
+                <i class="bi bi-cloud-download"></i>
+            </button>
+        </div>
+    </body>
+    </html>

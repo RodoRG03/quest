@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Orden de Salida</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+        .header {
+            background: linear-gradient(to right, #dd1818, #333333);
+            color: white;
+            padding: 10px 0;
+            text-align: center;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #d50032;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>No. Embarque {{ folio }}</h1>
+        </div>
+
+        <h2>Encabezado Embarque</h2>
+        <table>
+            <tr>
+                <th>Fecha de Creación</th>
+                <th>No. Pedido</th>
+                <th>Clave Planta</th>
+                <th>Warehouse</th>
+            </tr>
+            <tr>
+                <td>{{ encabezado_obj.fecha_creacion }}</td>
+                <td>{{ encabezado_obj.pedido }}</td>
+                <td>{{ encabezado_obj.planta }}</td>
+                <td>{{ encabezado_obj.warehouse }}</td>
+            </tr>
+        </table>
+        <table>
+            <tr>
+                <th>Cliente</th>
+                <th>Ship To</th>
+                <th>Bill To</th>
+                <th>Orden de Compra</th>
+            </tr>
+            <tr>
+                <td>{{ encabezado_obj.customer }}</td>
+                <td>{{ encabezado_obj.shipTo }}</td>
+                <td>{{ encabezado_obj.billTo }}</td>
+                <td>{{ encabezado_obj.ordenC }}</td>
+            </tr>
+        </table>
+        <table>
+            <tr>
+                <th>Incoterm</th>
+                <th>Tipo de Pedido</th>
+                <th>Exportación Definitiva</th>
+                <th>Sales Rep</th>
+            </tr>
+            <tr>
+                <td>{{ encabezado_obj.incoterm }}</td>
+                <td>{{ encabezado_obj.tipo_pedido }}</td>
+                <td>{{ encabezado_obj.exportacion }}</td>
+                <td>{{ encabezado_obj.sales_rep }}</td>
+            </tr>
+        </table>
+        <table>
+            <tr>
+                <th>Unidad de Transporte</th>
+                <th>Sello</th>
+                <th>Número de Referencia</th>
+                <th>Caja</th>
+            </tr>
+            <tr>
+                <td>{{ encabezado_obj.transporte }}</td>
+                <td>{{ encabezado_obj.sello }}</td>
+                <td>{{ encabezado_obj.num_realese }}</td>
+                <td>{{ encabezado_obj.caja }}</td>
+            </tr>
+        </table>
+        <table>
+            <tr>
+                <th>LO Reference</th>
+            </tr>
+            <tr>
+                <td>{{ encabezado_obj.LO_reference }}</td>
+            </tr>
+        </table>
+
+        <h2>Detalles del Embarque</h2>
+        <table>
+            <tr>
+                <th>Ítem</th>
+                <th>Descripción</th>
+                <th>Cantidad</th>
+
+            </tr>
+            {% for detalle in detalle_embarque %}
+            <tr>
+                <td>{{ detalle.parte }}</td>
+                <td>{{ detalle.descripcion }}</td>
+                <td>{{ detalle.cantidad }}</td>
+
+            </tr>
+            {% endfor %}
+        </table>
+
+         <h2>Transporte</h2>
+        <table>
+            <tr>
+                <th>Tipo</th>
+                <th>SCAC</th>
+            </tr>
+            <tr>
+                <td>{{ info_transporte.tipo }}</td>
+                <td>{{ info_transporte.scac }}</td>
+
+            </tr>
+
+             <tr>
+                <th>Transportista</th>
+                <th>Transporte</th>
+            </tr>
+            <tr>
+                <td>{{ info_transporte.transportista }}</td>
+                <td>{{ info_transporte.transporte }}</td>
+
+            </tr>
+
+        </table>
+
+        <table>
+            <tr>
+                <th>Unidad</th>
+                <th>Caja</th>
+                <th>Trailer</th>
+            </tr>
+            <tr>
+                <td>{{ info_transporte.unidad }}</td>
+                <td>{{ info_transporte.caja }}</td>
+                <td>{{ info_transporte.trailer }}</td>
+            </tr>
+        </table>
+
+    </div>
+</body>
+</html>

@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Orden de Salida</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+        .header {
+            background: #333333;
+            background: linear-gradient(to right, #dd1818, #333333);
+            color: white;
+            padding: 10px 0;
+            text-align: center;
+        }
+        .header img {
+            max-width: 150px;
+            width: 100%;
+            height: auto;
+        }
+        .info-list {
+            list-style-type: none;
+            padding: 0;
+        }
+        .info-list li {
+            background: #f9f9f9;
+            border-left: 5px solid #dd1818;
+            margin-bottom: 10px;
+            padding: 10px;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+        }
+        .info-list li img {
+            width: 20px;
+            height: 20px;
+            margin-right: 10px;
+        }
+        .info-list li span {
+            font-weight: bold;
+            color: #333;
+        }
+        .info-list li .info-value {
+            margin-left: auto;
+            color: #666;
+        }
+        .button {
+            display: inline-block;
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px 20px;
+            text-decoration: none;
+            font-size: 16px;
+            border-radius: 5px;
+            text-align: center;
+            margin: 10px;
+        }
+        .button:hover {
+            background-color: #45a049;
+        }
+        .button-reject {
+            background-color: #f44336;
+        }
+        .button-reject:hover {
+            background-color: #e32e1e;
+        }
+        a.button {
+            color: white;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        table, th, td {
+            border: 1px solid #ddd;
+        }
+        th, td {
+            padding: 8px;
+            text-align: left;
+        }
+        @media only screen and (max-width: 600px) {
+            .container {
+                padding: 10px;
+            }
+            .header img {
+                max-width: 100px;
+            }
+            .button, .button-reject {
+                padding: 10px;
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Cabecera de la página -->
+        <div class="header">
+            <h1>Orden de Salida {{ folio }}</h1>
+            <!-- Imagen del logo con URL absoluta -->
+        </div>
+
+        <!-- Información de la orden en formato de lista con viñetas -->
+        <div style="margin-top: 20px;">
+            <h2>Información de la Orden</h2>
+            <ul class="info-list">
+                <li><img src="https://img.icons8.com/material/24/000000/factory.png" alt="Planta Icono"> <span>Planta:</span> <span class="info-value">{{ planta }}</span></li>
+                <li><img src="https://img.icons8.com/material/24/000000/gear.png" alt="Tipo de Orden Icono"> <span>Tipo de Orden:</span> <span class="info-value">{{ tipo_orden }}</span></li>
+                <li><img src="https://img.icons8.com/material/24/000000/handshake.png" alt="Cliente Proveedor Icono"> <span>Cliente Proveedor:</span> <span class="info-value">{{ cliente_proveedor }}</span></li>
+                <li><img src="https://img.icons8.com/material/24/000000/handshake.png" alt="Planta Destino Icono"> <span>Planta Destino:</span> <span class="info-value">{% if Planta_Destino %}{{ Planta_Destino }}{% else %}No{% endif %}</span></li>
+
+                <li><img src="https://img.icons8.com/material/24/000000/money.png" alt="Monto Icono"> <span>Monto:</span> <span class="info-value">{{ monto }}</span></li>
+                <li><img src="https://img.icons8.com/material/24/000000/expensive.png" alt="Cargo Icono"> <span>Cargo:</span> <span class="info-value">{{ cargo }}</span></li>
+                <li><img src="https://img.icons8.com/material/24/000000/key.png" alt="Clave Icono"> <span>Clave de Requerimiento:</span> <span class="info-value">{% if clave_requerimiento %}{{ clave_requerimiento }}{% else %}No{% endif %}</span></li>
+                <li><img src="https://img.icons8.com/material/24/000000/calendar.png" alt="Fecha Icono"> <span>Fecha de Orden de Salida:</span> <span class="info-value">{{ fecha_orden_salida }}</span></li>
+                <li><img src="https://img.icons8.com/material/24/000000/clock.png" alt="Fecha Regreso Icono"> <span>Fecha de Regreso:</span> <span class="info-value">{% if fecha_regreso %}{{ fecha_regreso }}{% else %}Sin Retorno{% endif %}</span></li>
+                <li><img src="https://img.icons8.com/material/24/000000/user.png" alt="Solicitante Icono"> <span>Solicitante:</span> <span class="info-value">{{ solicitante }}</span></li>
+                <li><img src="https://img.icons8.com/material/24/000000/info.png" alt="Estatus Icono"> <span>Estatus:</span> <span class="info-value">{{ estatus }}</span></li>
+            </ul>
+        </div>
+
+        <!-- Detalle de la orden -->
+        <div style="margin-top: 20px;">
+            <h2>Detalle de la Orden</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Partida</th>
+                        <th>Descripción</th>
+                        <th>Cantidad</th>
+                        <th>Unidad de medida</th>
+                        <th>Orden compra</th>
+                        <th>Producto</th>
+                        <th>Costo Material</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for detalle in detalles_orden %}
+                    <tr>
+                        <td>{{ detalle.partida }}</td>
+                        <td>{{ detalle.descripcion }}</td>
+                        <td>{{ detalle.cantidad }}</td>
+                        <td>{{ detalle.unidad_medida }}</td>
+                        <td>{{ detalle.orden_compra }}</td>
+                        <td>{{ detalle.producto }}</td>
+                        <td>{{ detalle.Costo_Material }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Opciones de acción -->
+        <div style="text-align: center; margin-top: 20px;">
+            <p>Por favor, revisa la orden y selecciona una de las siguientes opciones:</p>
+            <a href="https://198.19.82.227/OrdenSalida/orden-aprobada/?aprobador={{aprobador}}&id_detalle_flujo={{id_detalle_flujo}}" class="button">Aceptar</a>
+            <a href="https://198.19.82.227/OrdenSalida/orden-rechazada/?aprobador={{aprobador}}&id_detalle_flujo={{id_detalle_flujo}}" class="button button-reject">Rechazar</a>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,218 @@
+    <!DOCTYPE html>
+    <html lang="es">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Bill of Lading</title>
+        <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css" rel="stylesheet">
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.9.1/html2pdf.bundle.min.js"></script>
+        <style>
+            body {
+                font-family: Arial, sans-serif;
+                background-color: #f4f4f4;
+                margin: 0;
+                padding: 20px;
+                line-height: 1.6;
+            }
+            .container {
+                max-width: 800px;
+                margin: 0 auto;
+                background-color: #fff;
+                padding: 10px;
+                border-radius: 8px;
+                box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            }
+
+            .table-common {
+              width: 100%;
+              border-collapse: collapse;
+              border: 2px solid black;
+            }
+            .table-common1 {
+              width: 100%;
+              border-collapse: collapse;
+            }
+            .table-header {
+              background-color: black;
+              color: white;
+              text-align: center;
+              font-weight: bold;
+              padding: 10px;
+              font-family: Tahoma;
+            }
+
+            .table-cell {
+              padding-left: 8px;
+              text-align: left;
+              font-size: 9pt;
+              font-family: Tahoma;
+            }
+
+            .table-row-bordered {
+              padding: 8px;
+              height: 50px;
+            }
+
+            .table-cell-bordered {
+              padding-left: 10px;
+              vertical-align: top;
+              font-size: 9pt;
+              font-family: Tahoma;
+            }
+
+            .table-row-space {
+              height: 20px;
+            }
+
+            .table-section {
+              padding: 8px;
+              margin-top: 15px;
+              font-size: 10pt;
+              font-family: Tahoma;
+            }
+
+            .table-footer {
+              height: 75px;
+            }
+
+            .boton-flotante {
+              position: fixed;
+              bottom: 20px;
+              right: 20px;
+              z-index: 1000;
+            }
+
+        .logo {
+            height: 75px;
+        }
+        </style>
+        <script>
+        async function descargarPDF(nombreArchivo) {
+            const contenido = document.getElementById('contenido');
+
+            // Opciones para la generación del PDF
+            const opciones = {
+                margin: 0.1,
+                filename:  nombreArchivo,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2 },
+                jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
+            };
+
+            // Generar el PDF
+            await html2pdf().from(contenido).set(opciones).save();
+        }
+            // URL de la API que devuelve la imagen
+    const logoUrl = "http://198.19.180.96:8080/OrdenSalida/api/file/?tipo=logo";
+    //const logoUrl = "https://test-salidamaterial.questum.net:8070/OrdenSalida/api/file/?tipo=logo";
+    // Función para obtener la imagen desde la API
+    async function fetchLogoImage() {
+        try {
+            const response = await fetch(logoUrl);
+            if (!response.ok) {
+                throw new Error(`Error al obtener la imagen: ${response.statusText}`);
+            }
+            // Obtener la URL del recurso
+            const blob = await response.blob();
+            const imageUrl = URL.createObjectURL(blob);
+
+            // Asignar la URL como el src de la imagen
+            const imgElement = document.getElementById("logoImg");
+            imgElement.src = imageUrl;
+        } catch (error) {
+            console.error("Error al cargar el logo:", error);
+        }
+    }
+
+    // Llamar a la función para cargar la imagen
+    fetchLogoImage();
+    </script>
+    </head>
+
+
+    <body>
+        <div id="contenido" class="container">
+
+            <img id="logoImg" src="" alt="Logo" class="logo">
+          <table class="table-common1">
+            <tr>
+              <th colspan="4" class="table-header" style="font-size:14pt;">BILL OF LADING</th>
+            </tr>
+            <tr class="table-row-bordered">
+              <td class="table-cell-bordered" colspan="4">
+                <strong>Shipping Number/No. Embarque</strong> {{ encabezado.0.folio }}
+              </td>
+            </tr>
+          </table>
+
+          <table class="table-common">
+            <tr>
+              <td class="table-cell" colspan="2"><strong>Company Name/Razón Social:</strong> {{oracle.0.RAZON_SOCIAL}}</td>
+            </tr>
+            <tr>
+              <td class="table-cell" colspan="2"><strong>Tax ID/RFC:</strong> {{oracle.0.RFC}}</td>
+            </tr>
+            <tr>
+              <td class="table-cell" colspan="2"><strong>Address/Dirección:</strong> {{oracle.0.DIRECCION}}</td>
+            </tr>
+            <tr>
+              <td class="table-cell" colspan="2"><strong>Phone/Teléfono:</strong> {{oracle.0.TELEFONO}}</td>
+            </tr>
+            <tr class="table-row-space"></tr>
+            <tr>
+              <td class="table-section"><strong>BILL TO/FACTURAR A<br>Company Name/Razón Social:</strong> {{oracle.0.RAZON_SOCIAL_BILL}}<br><strong>Address/Dirección:</strong> {{oracle.0.BILL_TO_ADDRESS}}</td>
+              <td class="table-section"><strong>SHIP TO/EMBARCAR A<br>Company Name/Razón Social:</strong> {{oracle.0.RAZON_SOCIAL_SHIP}}<br><strong>Address/Dirección:</strong> {{oracle.0.SHIP_TO_ADDRESS}}</td>
+            </tr>
+            <tr class="table-row-space"></tr>
+          </table>
+
+          <br><br>
+
+          <table class="table-common">
+            <tr>
+              <th colspan="4" class="table-header" style="font-size:9pt;">CARRIER/LINEA TRANSPORTISTA</th>
+            </tr>
+            <tr>
+              <td colspan="2" class="table-cell" style="width:50%;"><strong>Trailer number/No Caja:</strong> {{transporte.0.caja}}</td>
+              <td colspan="2" class="table-cell" style="width:50%;"><strong>Carrier/Linea Transportista:</strong> {{transporte.0.nombre_transporte}}</td>
+            </tr>
+            <tr>
+              <td colspan="4" class="table-cell" style="width:100%;"><strong>Pallets Qty./Cantidad de Pallets:</strong>  {{cantidad_pallets}}</td>
+            </tr>
+            <tr>
+              <td class="table-cell" style="width:40%;"> <strong>Net Weight/Peso Neto:</strong>  {{PESO_NETO}}</td>
+              <td class="table-cell" style="width:10%;"><strong>Kg</strong></td>
+              <td class="table-cell" style="width:40%;"><strong>Gross Weight/Peso Bruto:</strong> {{Peso_Bruto}}</td>
+              <td class="table-cell" style="width:10%;"><strong>Kg</strong></td>
+            </tr>
+            <tr>
+              <td colspan="2" class="table-cell" style="width:50%;"><strong>UUID:</strong><br> {{oracle.0.UUID}}</td>
+              <td colspan="2" class="table-cell" style="width:50%;"><strong>Invoice/Factura:</strong> {{oracle.0.FACTURA}}</td>
+            </tr>
+            <tr class="table-row-space"></tr>
+            <tr>
+              <td colspan="4" class="table-cell" style="width:100%;"><strong>Date/Fecha:</strong> {{oracle.0.FECHA_EMBARQUE}}</td>
+            </tr>
+          </table>
+
+          <br><br>
+
+          <table class="table-common table-footer">
+            {% for leyenda in leyendas %}
+            <tr>
+                  <td colspan="2" align="center" style="font-size:7pt;">
+                       {{leyenda}}
+                  </td>
+            </tr>
+             {% endfor %}
+          </table>
+        </div>
+
+        <div class="boton-flotante">
+            <button onclick="descargarPDF(`BillOfLading-{{encabezado.0.folio}}.pdf`)" class="btn btn-success btn-lg">
+                <i class="bi bi-cloud-download"></i>
+            </button>
+        </div>
+    </body>
+    </html>
