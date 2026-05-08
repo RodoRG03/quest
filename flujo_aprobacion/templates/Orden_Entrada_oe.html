@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Orden de Entrada</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+        .header {
+            background: #333333;
+            background: linear-gradient(to right, #dd1818, #333333);
+            color: white;
+            padding: 10px 0;
+            text-align: center;
+        }
+        .header img {
+            max-width: 150px;
+            width: 100%;
+            height: auto;
+        }
+        .info-list {
+            list-style-type: none;
+            padding: 0;
+        }
+        .info-list li {
+            background: #f9f9f9;
+            border-left: 5px solid #dd1818;
+            margin-bottom: 10px;
+            padding: 10px;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+        }
+        .info-list li img {
+            width: 20px;
+            height: 20px;
+            margin-right: 10px;
+        }
+        .info-list li span {
+            font-weight: bold;
+            color: #333;
+        }
+        .info-list li .info-value {
+            margin-left: auto;
+            color: #666;
+        }
+        .button {
+            display: inline-block;
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px 20px;
+            text-decoration: none;
+            font-size: 16px;
+            border-radius: 5px;
+            text-align: center;
+            margin: 10px;
+            border: none;
+        }
+        .button:hover {
+            background-color: #45a049;
+        }
+        .button-reject {
+            background-color: #f44336;
+        }
+        .button-reject:hover {
+            background-color: #e32e1e;
+        }
+        form {
+            display: inline;
+        }
+        hr {
+            margin: 20px 0;
+            border: 0;
+            border-top: 1px solid #ddd;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        table, th, td {
+            border: 1px solid #ddd;
+        }
+        th, td {
+            padding: 8px;
+            text-align: left;
+        }
+        @media only screen and (max-width: 600px) {
+            .container {
+                padding: 10px;
+            }
+            .header img {
+                max-width: 100px;
+            }
+            .button, .button-reject {
+                padding: 10px;
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Cabecera de la página -->
+        <div class="header">
+            <h1>Orden de Entrada {{ folio }}</h1>
+            <!-- Imagen del logo con URL absoluta -->
+        </div>
+
+        <!-- Información de la orden en formato de lista con viñetas -->
+        <div style="margin-top: 20px;">
+            <h2>Detalles de la Orden de Entrada</h2>
+            <ul class="info-list">
+                <li><img src="https://img.icons8.com/material/24/000000/document.png" alt="Folio Icono"> <span>Folio:</span> <span class="info-value">{{ folio }}</span></li>
+                <li><img src="https://img.icons8.com/material/24/000000/driver.png" alt="Transportista Icono"> <span>Nombre del Transportista:</span> <span class="info-value">{{ nombre_transportista }}</span></li>
+                <li><img src="https://img.icons8.com/material/24/000000/train.png" alt="Línea de Transporte Icono"> <span>Línea de Transporte:</span> <span class="info-value">{{ linea_transporte }}</span></li>
+                <li><img src="https://img.icons8.com/material/24/000000/company.png" alt="Proveedor Icono"> <span>Proveedor:</span> <span class="info-value">{{ proveedor }}</span></li>
+                <li><img src="https://img.icons8.com/material/24/000000/delivery.png" alt="Tipo de Entrega Icono"> <span>Tipo de Entrega:</span> <span class="info-value">{{ tipo_entrega }}</span></li>
+                <li><img src="https://img.icons8.com/material/24/000000/handshake.png" alt="Persona que Recibe Icono"><span>Persona que Recibe:</span> <span class="info-value">{{ persona_recibe }}</span></li>
+                <li><img src="https://img.icons8.com/material/24/000000/car.png" alt="Placas del Transporte Icono"> <span>Placas del Transporte:</span> <span class="info-value">{{ placas_transporte }}</span></li>
+                <li><img src="https://img.icons8.com/material/24/000000/warehouse.png" alt="Planta Icono"> <span>Planta:</span> <span class="info-value">{{ planta }}</span></li>
+                <li><img src="https://img.icons8.com/material/24/000000/calendar.png" alt="Fecha de Creación Icono"> <span>Fecha de Creación:</span> <span class="info-value">{{ fecha_creacion }}</span></li>
+                <li><img src="https://img.icons8.com/material/24/000000/info.png" alt="Estatus Icono"> <span>Estatus:</span> <span class="info-value">{{ estatus }}</span></li>
+            </ul>
+        </div>
+
+        <!-- Acción Requerida -->
+        <div style="margin-top: 20px;">
+            <h2>Acción Requerida</h2>
+            <p>Tienes una nueva solicitud de aprobación pendiente. Por favor, revisa los detalles anteriores y toma la acción necesaria.</p>
+        </div>
+
+            <!-- Tabla de detalles de la orden de entrada -->
+            <h2>Detalles de la Orden de Entrada</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>descripcion</th>
+                        <th>unidad medida</th>
+                        <th>cantidad</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for detalle in orden_entrada_detail %}
+                    <tr>
+                        <td>{{ detalle.descripcion }}</td>
+                        <td>{{ detalle.unidad_medida }}</td>
+                        <td>{{ detalle.cantidad }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+        <!-- Opciones de acción -->
+        <div style="text-align: center; margin-top: 20px;">
+            <p>Por favor, revisa la orden y selecciona una de las siguientes opciones:</p>
+            <a href="https://salidamaterial.questum.com:8070/flujo/orden-aprobada/?folio={{ folio }}&action=aceptar&perfil_id={{ perfil_id }}" class="button" style="display: inline-block; padding: 10px 20px; margin: 5px; color: white; background-color: green; text-decoration: none; border-radius: 5px;">Aceptar</a>
+            <a href="https://salidamaterial.questum.com:8070/flujo/orden-rechazada/?folio={{ folio }}&action=rechazar&perfil_id={{ perfil_id }}" class="button button-reject" style="display: inline-block; padding: 10px 20px; margin: 5px; color: white; background-color: red; text-decoration: none; border-radius: 5px;">Rechazar</a>
+        </div>
+
+    </div>
+</body>
+</html>

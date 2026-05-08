@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Orden {{ folio }} rechazada</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f9f9f9;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        h1 {
+            color: #333;
+        }
+        ul {
+            padding-left: 20px;
+        }
+        li {
+            margin-bottom: 10px;
+        }
+        footer {
+            margin-top: 20px;
+            font-size: 0.8em;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Orden {{ folio }} rechazada</h1>
+
+        <p>Hola {{ solicitante }},</p>
+
+        <p>La orden {{ folio }} ha sido rechazada.</p>
+
+        <p>Detalles:</p>
+        <ul>
+            <li><strong>Tipo de Orden:</strong> {{ tipo_orden }}</li>
+            <li><strong>Planta:</strong> {{ planta }}</li>
+            <li><strong>Descripción:</strong> {{ descripcion }}</li>
+        </ul>
+
+        <p>Por favor, revisa los detalles y toma las acciones necesarias.</p>
+
+        <footer>
+            <p>Gracias,<br>
+            El equipo de Vigilancia</p>
+        </footer>
+    </div>
+</body>
+</html>

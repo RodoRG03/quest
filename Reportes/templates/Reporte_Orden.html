@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reporte de Orden de Salida</title>
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.9.1/html2pdf.bundle.min.js"></script>
+
+<script>
+    async function descargarPDF() {
+        const contenido = document.getElementById('contenido');
+
+        // Opciones para la generación del PDF
+        const opciones = {
+            margin: 0.5,
+            filename: 'reporte.pdf',
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2 },
+            jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
+        };
+
+        // Generar el PDF
+        await html2pdf().from(contenido).set(opciones).save();
+    }
+
+    function formatearFecha(fechaString) {
+        // Obtener la fecha
+        const fecha = new Date(fechaString);
+
+        // Obtener los componentes de la fecha
+        const year = fecha.getFullYear();
+        const month = agregarCero(fecha.getMonth() + 1);
+        const day = agregarCero(fecha.getDate());
+        let hours = agregarCero(fecha.getHours());
+        const minutes = agregarCero(fecha.getMinutes());
+        const seconds = agregarCero(fecha.getSeconds());
+
+        // Determinar si es AM o PM y convertir la hora al formato de 12 horas
+        let ampm = "AM";
+        if (hours >= 12) {
+            ampm = "PM";
+            if (hours > 12) {
+                hours -= 12;
+            }
+        }
+        hours = agregarCero(hours);
+
+        // Construir la cadena de fecha en el formato deseado
+        return `${year}-${month}-${day} ${hours}:${minutes}:${seconds} ${ampm}`;
+    }
+
+    function agregarCero(i) {
+        return i < 10 ? "0" + i : i;
+    }
+
+    function agregarTablaFechaRegreso() {
+        // Obtener el elemento donde se insertará la tabla
+        const divTabla = document.getElementById('tablaFechaRegreso');
+
+        // Obtener el valor de orden.regresa y convertirlo a "Sí" o "No"
+        const regresa = "{{ orden.regresa }}";
+
+        // Obtener el valor de orden.cargo y convertirlo a "Sí" o "No"
+        const cargo = "{{ orden.cargo }}";
+
+        // Crear la tabla principal
+        const tablaPrincipal = document.createElement('table');
+        tablaPrincipal.classList.add('table', 'table-bordered');
+
+        // Crear la fila de encabezado
+        const filaEncabezado = tablaPrincipal.createTHead().insertRow();
+
+        // Crear el th para la fecha de regreso si regresa es "Sí"
+        if (regresa === "Sí") {
+            const thFechaRegreso = document.createElement('th');
+            thFechaRegreso.innerHTML = '<strong>Fecha de Regreso</strong>';
+            filaEncabezado.appendChild(thFechaRegreso);
+        }
+
+        // Crear el th para el monto si cargo es "Sí"
+        if (cargo === "Sí") {
+            const thMonto = document.createElement('th');
+            thMonto.innerHTML = '<strong>Monto</strong>';
+            filaEncabezado.appendChild(thMonto);
+        }
+
+        // Crear la fila de datos
+        const filaDatos = tablaPrincipal.insertRow();
+
+        // Crear el td para la fecha de regreso si regresa es "Sí"
+        if (regresa === "Sí") {
+            const tdFechaRegreso = document.createElement('td');
+            tdFechaRegreso.innerHTML = '{{ orden.fecha_regreso }}';
+            filaDatos.appendChild(tdFechaRegreso);
+        }
+
+        // Crear el td para el monto si cargo es "Sí"
+        if (cargo === "Sí") {
+            const tdMonto = document.createElement('td');
+            tdMonto.innerHTML = '{{ orden.monto }}';
+            filaDatos.appendChild(tdMonto);
+        }
+
+        // Agregar la tabla principal al contenedor
+        divTabla.appendChild(tablaPrincipal);
+    }
+
+    // Formatear la fecha de aprobación en la tabla de historial
+    function formatearFechaHistorial() {
+        const elementosFecha = document.querySelectorAll('.fecha-estatus');
+
+        elementosFecha.forEach((elemento) => {
+            console.log(elemento);
+            const fechaOriginal = elemento.textContent.trim();
+            const fechaFormateada = formatearFecha(fechaOriginal);
+            elemento.textContent = fechaFormateada;
+        });
+    }
+
+    // Llamar a la función al cargar la página
+    window.onload = () => {
+        agregarTablaFechaRegreso();
+        const fechaFormateada = formatearFecha('{{ orden.fecha_creacion }}');
+        //document.getElementById('fechaCreacion').textContent = fechaFormateada;
+
+        // Formatear las fechas en la tabla de historial
+        formatearFechaHistorial();
+    };
+
+
+    // URL de la API que devuelve la imagen
+     const apiUrl = `https://salidamaterial.questum.com:8070/OrdenSalida/api/file/?folio={{ orden.folio }}&filename={{ orden.folio }}_qr.png&tipo=Codigo_qr`;
+
+    // Función para obtener la imagen desde la API
+    async function fetchQrImage() {
+        try {
+            const response = await fetch(apiUrl);
+            if (!response.ok) {
+                throw new Error(`Error al obtener la imagen: ${response.statusText}`);
+            }
+            // Obtener la URL del recurso
+            const blob = await response.blob();
+            const imageUrl = URL.createObjectURL(blob);
+
+            // Asignar la URL como el src de la imagen
+            const imgElement = document.getElementById("codigoQrImg");
+            imgElement.src = imageUrl;
+        } catch (error) {
+            console.error("Error al cargar el código QR:", error);
+        }
+    }
+
+    // Llamar a la función para cargar la imagen
+    fetchQrImage();
+
+
+    // URL de la API que devuelve la imagen
+    const logoUrl = "https://salidamaterial.questum.com:8070/OrdenSalida/api/file/?tipo=logo";
+
+    // Función para obtener la imagen desde la API
+    async function fetchLogoImage() {
+        try {
+            const response = await fetch(logoUrl);
+            if (!response.ok) {
+                throw new Error(`Error al obtener la imagen: ${response.statusText}`);
+            }
+            // Obtener la URL del recurso
+            const blob = await response.blob();
+            const imageUrl = URL.createObjectURL(blob);
+
+            // Asignar la URL como el src de la imagen
+            const imgElement = document.getElementById("logoImg");
+            imgElement.src = imageUrl;
+        } catch (error) {
+            console.error("Error al cargar el logo:", error);
+        }
+    }
+
+    // Llamar a la función para cargar la imagen
+    fetchLogoImage();
+</script>
+
+<style>
+        .header {
+          background: #333333;  /* fallback for old browsers */
+          background: -webkit-linear-gradient(to right, #dd1818, #333333);  /* Chrome 10-25, Safari 5.1-6 */
+          background: linear-gradient(to right, #dd1818, #333333); /* W3C, IE 10+/ Edge, Firefox 16+, Chrome 26+, Opera 12+, Safari 7+ */
+          color: white;
+          padding: 0px 0; /* Ajusta el relleno según sea necesario */
+        }
+
+        .boton-flotante {
+          position: fixed;
+          bottom: 20px;
+          right: 20px;
+          z-index: 1000;
+        }
+
+        /* Reducir el tamaño de la fuente para todo el documento */
+        body {
+          font-size: 14px;
+        }
+
+        /* Reducir el tamaño de los títulos */
+        h2, h3, h4, h5, h6 {
+          font-size: 20px;
+        }
+        h1 {
+          font-size: 24px;
+        }
+        /* Reducir el tamaño de los elementos de formulario */
+        input[type="text"],
+        textarea,
+        select {
+          font-size: 14px;
+        }
+
+        /* Reducir el tamaño de los botones */
+        .btn {
+          font-size: 14px;
+        }
+
+        /* Reducir el tamaño del contenido */
+        #contenido {
+          padding: 10px;
+        }
+
+        /* Reducir el tamaño del logo */
+        .logo {
+            height: 75px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="contenido" class="container">
+    <div class="row align-items-center justify-content-center text-center mb-2" >
+        <div class="col">
+            <h1 class="text-center">Reporte de Órdenes de Salida</h1>
+        </div>
+
+        <div class="col">
+            <!--<img src="{{url_imagen}}" alt="Logo" class="logo">-->
+            <img id="logoImg" src="" alt="Logo" class="logo">
+            {% if orden.PlantaOrigen == None %}
+                <div></div>
+            {% else %}
+                <div>{{ orden.PlantaOrigen }}</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col text-center">
+            <h2>Orden de Salida <strong class="text-danger">{{ orden.folio }}</strong></h2>
+        </div>
+    </div>
+<div style="text-align: right; display: block; float: right;">
+    <!--<p><strong >Fecha Creación :</strong> {{orden.fecha_creacion}}</p>-->
+    <p><strong>Fecha Creación :</strong> <span>{{ orden.fecha_creacion }}</span></p>
+
+</div>
+
+
+    <!-- ENCABEZADO DE LA ORDEN DE SALIDA -->
+    <div class="row" >
+        <div class="col">
+
+            <h2>Información de la Orden</h2>
+
+            <table class="table table-borderless">
+                <tbody>
+                <tr>
+                    <td><strong>Solicitante:</strong></td>
+                    <td>{{ orden.Nombre_solicitante }}</td>
+                    <td><strong>Planta:</strong></td>
+                    <td>{{ orden.planta_Nombre }}</td>
+                    <td><strong>Tipo de Orden:</strong></td>
+                    <td>{{ orden.tipo_orden_Nom }}</td>
+                </tr>
+
+                <tr>
+                    <td><strong>Material Desperdicio:</strong></td>
+                    <td>{{ orden.subtipo_orden_nom }}</td>
+                    <td><strong>Clave de Requerimiento:</strong></td>
+                    <td>{% if orden.desc_clave_req %}{{ orden.desc_clave_req }}{% else %}No{% endif %}</td>
+                    <td><strong>Tolva:</strong></td>
+                    <td>{% if orden.Tolva %}{{ orden.Tolva }}{% else %}No{% endif %}</td>
+                </tr>
+
+                <tr>
+
+                    <td><strong>Regresa:</strong></td>
+                    <td>{{ orden.regresa }}</td>
+                    <td><strong>Cargo:</strong></td>
+                    <td>{{ orden.cargo }}</td>
+                    <td><strong>Atencion a:</strong></td>
+                    <td>{{ orden.Atencion_a }}</td>
+                </tr>
+
+                <tr>
+                    <td><strong>Telefono:</strong></td>
+                    <td>{{ orden.Telefono }}</td>
+
+                     <!-- Nuevos campos Fecha de Regreso y Monto -->
+                    {% if orden.regresa == "Sí" or orden.cargo == "Sí" %}
+
+                        {% if orden.regresa == "Sí" %}
+                            <td><strong>Fecha de Regreso:</strong></td>
+                            <td>{{ orden.fecha_regreso }}</td>
+                        {% endif %}
+                        {% if orden.cargo == "Sí" %}
+                            <td><strong>Monto:</strong></td>
+                            <td>{{ orden.monto }}</td>
+                        {% endif %}
+                </tr>
+                    {% endif %}
+
+                <tr>
+                    <td><strong>Comentarios:</strong></td>
+                    <td>{{ orden.Comentarios }}</td>
+                </tr>
+
+                </tbody>
+            </table>
+
+            <!-- Agrega este bloque donde quieres insertar la tabla -->
+            <!--<div id="tablaFechaRegreso" class="row mt-4"></div> -->
+        </div>
+
+    </div>
+
+
+    <!-- DETALLE DE LA ORDEN DE SALIDA -->
+    <div class="row mt-4">
+        <div class="col">
+            <!-- Tabla para registros con Retorno = 'A' -->
+            {% if detalles_a %}
+            <h2>Detalle de la Orden</h2>
+            <table class="table table-bordered">
+                <thead>
+                    <tr>
+                        <th>Partida</th>
+                        <th>Descripción</th>
+                        <th>Cantidad</th>
+                        <th>Item</th>
+                        <th>Orden de Compra</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for detalle in detalles_a %}
+                    <tr>
+                        <td>{{ detalle.partida }}</td>
+                        <td style="word-wrap: break-word; white-space: normal; max-width: 300px;">{{ detalle.descripcion }}</td>
+                        <td>{{ detalle.cantidad }}</td>
+                        <td>{{ detalle.producto }}</td>
+                        <td>{{ detalle.orden_compra }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% endif %}
+
+            <!-- Tabla para registros con Retorno = 'R' -->
+            {% if detalles_r %}
+            <h2>Detalle de la Orden Retornada</h2>
+            <table class="table table-bordered">
+                <thead>
+                    <tr>
+                        <th>Partida</th>
+                        <th>Descripción</th>
+                        <th>Cantidad</th>
+                        <th>Item</th>
+                        <th>Orden de Compra</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for detalle in detalles_r %}
+                    <tr>
+                        <td>{{ detalle.partida }}</td>
+                        <td style="word-wrap: break-word; white-space: normal; max-width: 300px;">{{ detalle.descripcion }}</td>
+                        <td>{{ detalle.cantidad }}</td>
+                        <td>{{ detalle.producto }}</td>
+                        <td>{{ detalle.orden_compra }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- INFORMACIÓN DEL EMBARQUE -->
+    <div class="row mt-4">
+        <div class="col">
+            <h2>Información del Embarque</h2>
+            <table class="table table-borderless">
+                <tbody>
+                <tr>
+                    <td><strong>Placas:</strong></td>
+                    <td>{{ embarque_detalle.placas }}</td>
+                    <td><strong>Caja:</strong></td>
+                    <td>{{ embarque_detalle.caja }}</td>
+                </tr>
+                <tr>
+                    <td><strong>Nombre del Operador:</strong></td>
+                    <td>{{ embarque_detalle.nombre_operador }}</td>
+                    <td><strong>Peso:</strong></td>
+                    <td>{{ embarque_detalle.peso }}</td>
+                </tr>
+                <tr>
+                    <td><strong>Sello:</strong></td>
+                    <td>{{ embarque_detalle.sello }}</td>
+                    <td><strong>Línea Transportista:</strong></td>
+                    <td>{{ embarque_detalle.nombre_linea_transportista }}</td>
+                </tr>
+
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+
+    <!-- INFORMACIÓN DEL Destino Material -->
+    <div class="row mt-4">
+        <div class="col">
+            <h2>Destino Material</h2>
+                <table class="table table-borderless">
+                    <tbody>
+                        {% if ubicacion.razon_social or ubicacion.pais or ubicacion.estado or ubicacion.ciudad or ubicacion.direccion %}
+                            <!-- Si alguna propiedad de ubicacion tiene valor, mostrar esta sección -->
+                            <tr>
+                                <td><strong>Cliente Proveedor:</strong></td>
+                                <td>{{ ubicacion.razon_social }}</td>
+                                <td><strong>Pais:</strong></td>
+                                <td>{{ ubicacion.pais }}</td>
+                                <td><strong>Estado:</strong></td>
+                                <td>{{ ubicacion.estado }}</td>
+                                <td><strong>Ciudad:</strong></td>
+                                <td>{{ ubicacion.ciudad }}</td>
+                            </tr>
+
+                            <tr>
+                                <td><strong>Dirección:</strong></td>
+                                <td style="word-wrap: break-word; white-space: normal; max-width: 200px;" >{{ ubicacion.direccion }}</td>
+                            </tr>
+                        {% else %}
+                            <!-- Si ubicacion está vacío, mostrar solo Planta Destino -->
+                            <tr>
+                                <td><strong>Planta Destino:</strong></td>
+                                <td>{{ orden.PlantaDestino }}</td>
+
+                                 <td><strong>Direccion de la Planta:</strong></td>
+                                 <td>{{ orden.PlantaDomicilio }}</td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+        </div>
+    </div>
+
+
+    <!-- FLUJO DE APROBACION -->
+    <div class="row mt-4">
+        <div class="col">
+            <h2>Flujo de Aprobación</h2>
+            <table class="table table-bordered">
+                <thead>
+                <tr>
+                    <th>folio</th>
+                    <th>Perfil Aprobador</th>
+                    <th>Aprobador</th>
+                    <th>Estatus Aprobado</th>
+                    <th>Fecha de Aprobación</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for Historial in Historial_FlujoAp %}
+                <tr>
+                    <td style="word-wrap: break-word; white-space: normal; max-width: 150px;">{{ Historial.folio }}</td>
+                    <td>{{ Historial.perfil_aprobador }}</td>
+                    <td>{{ Historial.aprobador }}</td>
+                    <td>{{ Historial.aprobado }}</td>
+                     <td class="fecha-estatus" >{{ Historial.fecha_estatus }}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div style="text-align: center;">
+        <h3>Código Qr</h3>
+
+            <!--<img src="{{codigo_qr}}" alt="codigo_qr" class="logo"> -->
+            <img style="width: 200px; height: 200px; display: block; margin: 0 auto;"  id="codigoQrImg" src="" alt="codigo_qr" class="logo">
+    </div>
+</div>
+
+
+
+
+<div class="boton-flotante">
+    <button onclick="descargarPDF()" class="btn btn-success btn-lg">
+        <i class="bi bi-cloud-download"></i>
+    </button>
+</div>
+
+</body>
+</html>

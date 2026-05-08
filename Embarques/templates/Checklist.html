@@ -1,0 +1,400 @@
+    <!DOCTYPE html>
+    <html lang="es">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>CheckList</title>
+        <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css" rel="stylesheet">
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.9.1/html2pdf.bundle.min.js"></script>
+        <style>
+            body {
+                font-family: Tahoma;
+                background-color: #f4f4f4;
+                margin: 0;
+                padding: 20px;
+                line-height: 1.6;
+            }
+            .container {
+                max-width: 800px;
+                margin: 0 auto;
+                background-color: #fff;
+                padding: 10px;
+                border-radius: 8px;
+                box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            }
+
+            .boton-flotante {
+              position: fixed;
+              bottom: 20px;
+              right: 20px;
+              z-index: 1000;
+            }
+
+            .logo {
+                height: 75px;
+            }
+        </style>
+        <script>
+        async function descargarPDF() {
+            const contenido = document.getElementById('contenido');
+
+            // Opciones para la generación del PDF
+            const opciones = {
+                margin: 0.1,
+                filename: 'reporte.pdf',
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2 },
+                jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
+            };
+
+            // Generar el PDF
+            await html2pdf().from(contenido).set(opciones).save();
+        }
+            // URL de la API que devuelve la imagen
+    //const logoUrl = "http://198.19.82.227:8080/OrdenSalida/api/file/?tipo=logo";
+    const logoUrl = "https://test-salidamaterial.questum.net:8070/OrdenSalida/api/file/?tipo=logo";
+
+    // Función para obtener la imagen desde la API
+    async function fetchLogoImage() {
+        try {
+            const response = await fetch(logoUrl);
+            if (!response.ok) {
+                throw new Error(`Error al obtener la imagen: ${response.statusText}`);
+            }
+            // Obtener la URL del recurso
+            const blob = await response.blob();
+            const imageUrl = URL.createObjectURL(blob);
+
+            // Asignar la URL como el src de la imagen
+            const imgElement = document.getElementById("logoImg");
+            imgElement.src = imageUrl;
+        } catch (error) {
+            console.error("Error al cargar el logo:", error);
+        }
+    }
+    //const truckUrl = "http://198.19.82.227:8080/Embarques/api/file/?tipo=camion";
+    //const truckUrl = "http://198.19.82.227:8080/Embarques/api/file/?tipo=camion";
+    const truckUrl = "https://test-salidamaterial.questum.net:8070/Embarques/api/file/?tipo=camion";
+    async function fetchTruck() {
+        try {
+            const response = await fetch(truckUrl);
+            if (!response.ok) {
+                throw new Error(`Error al obtener la imagen: ${response.statusText}`);
+            }
+            // Obtener la URL del recurso
+            const blob = await response.blob();
+            const imageUrl = URL.createObjectURL(blob);
+
+            // Asignar la URL como el src de la imagen
+            const imgElement = document.getElementById("truckImg");
+            imgElement.src = imageUrl;
+        } catch (error) {
+            console.error("Error al cargar el logo:", error);
+        }
+    }
+
+    // Llamar a la función para cargar la imagen
+    fetchLogoImage();
+    fetchTruck();
+    </script>
+    </head>
+
+
+    <body>
+        <div id="contenido" class="container">
+
+          <div style="position: relative; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 13pt; font-family: Tahoma; height: 80px;">
+            <img id="logoImg" src="" alt="Logo" class="logo"
+             style="position: absolute; left: 0; top: 50%; transform: translateY(-50%);">
+          </div>
+          <table style="
+                width: 100%;
+                border-collapse: collapse;
+                table-layout: fixed;">
+            <tr >
+              <td  style="font-family: Tahoma; color:black; font-size:8pt; text-align:left; width: 27%;">
+                <strong>Fecha/Date:</strong>
+              </td>
+              <td style="font-family: Tahoma; color:black; font-size:8pt; text-align: left; width: 23%; border-bottom: 1px solid black;">
+                {{oracle.0.FECHA_EMBARQUE}}
+              </td>
+              <td  style="text-align:left; width: 2%">
+              </td>
+              <td  style="font-family: Tahoma; color:black; font-size:8pt; text-align:left; width: 27%;">
+                <strong>Sello/Seal:</strong>
+              </td>
+              <td style="font-family: Tahoma; color:black; font-size:8pt; text-align: left; width: 23%; border-bottom: 1px solid black;">
+                {{encabezado.0.sello}}
+              </td>
+              </tr>
+              <tr style="height:10px;"></tr>
+              <tr >
+                <td  style="font-family: Tahoma; color:black; font-size:8pt; text-align:left; width: 27%;">
+                  <strong>Cliente/Customer:</strong>
+                </td>
+                <td style="font-family: Tahoma; color:black; font-size:8pt; text-align: left; width: 23%; border-bottom: 1px solid black;">
+                  {{oracle.0.RAZON_SOCIAL_SHIP}}
+                </td>
+                <td  style="text-align:left; width: 2%">
+                </td>
+                <td  style="font-family: Tahoma; color:black; font-size:8pt; text-align:left; width: 27%;">
+                  <strong>No. de caja Ext/Outer Box Number:</strong>
+                </td>
+                <td style="font-family: Tahoma; color:black; font-size:8pt; text-align: left; width: 23%; border-bottom: 1px solid black;">
+                  {{transporte.0.caja}}
+                </td>
+              </tr>
+              <tr style="height:10px;"></tr>
+              <tr >
+                <td  style="font-family: Tahoma; color:black; font-size:8pt; text-align:left; width: 27%;">
+                  <strong>Tamaño de la caja/Box Size:</strong>
+                </td>
+                <td style="font-family: Tahoma; color:black; font-size:8pt; text-align: left; width: 23%; border-bottom: 1px solid black;">
+                  {{transporte.0.nombre_unidad}}
+                </td>
+                <td  style="text-align:left; width: 2%">
+                </td>
+                <td  style="font-family: Tahoma; color:black; font-size:8pt; text-align:left; width: 27%;">
+                  <strong>No. pallets por embarcar/Number of pallets per Shipment:</strong>
+                </td>
+                <td style="font-family: Tahoma; color:black; font-size:8pt; text-align: left; width: 23%; border-bottom: 1px solid black;">
+                    {{cantidad_pallets}}
+                </td>
+              </tr>
+              <tr style="height:10px;"></tr>
+              <tr >
+                <td  style="font-family: Tahoma; color:black; font-size:8pt; text-align:left; width: 27%;">
+                  <strong>No. de orden de embarque/Sipping Order:</strong>
+                </td>
+                <td style="font-family: Tahoma; color:black; font-size:8pt; text-align: left; width: 23%; border-bottom: 1px solid black;">
+                  {{transporte.0.embarque}}
+                </td>
+                <td  style="text-align:left; width: 2%">
+                </td>
+                <td  style="font-family: Tahoma; color:black; font-size:8pt; text-align:left; width: 27%;">
+                  <strong>Peso total embarque/Total Shipping Weight:</strong>
+                </td>
+                <td style="font-family: Tahoma; color:black; font-size:8pt; text-align: left; width: 23%; border-bottom: 1px solid black;">
+                  {{Peso_Bruto}}
+                </td>
+              </tr>
+              <tr style="height:10px;"></tr>
+              <tr >
+                <td  style="text-align:left; width: 27%;">
+                </td>
+                <td style="text-align: left; width: 23%;">
+                </td>
+                <td  style="text-align:left; width: 2%">
+                </td>
+                <td  style="font-family: Tahoma; color:black; font-size:8pt; text-align:left; width: 27%;">
+                  <strong>Linea/Line:</strong>
+                </td>
+                <td style="font-family: Tahoma; color:black; font-size:8pt; text-align: left; width: 23%; border-bottom: 1px solid black;">
+                  {{transporte.0.nombre_transporte}}
+              </td>
+            </tr>
+            <tr style="height:15px;"></tr>
+          </table>
+          <table style="width: 100%; border-collapse: collapse; border: 1px solid black;">
+            <tr style=" height:5px;">
+              <td style="border-right: 1px solid black; "></td>
+            </tr>
+            <tr>
+              <td colspan="2" style="font-family: Tahoma; color:black; font-size:10pt; text-align: center; font-weight: bold;  border-right: 1px solid black; height:10px;">
+                Carga de Embarques/Loading of Shipments
+              </td>
+              <td colspan="2" style="font-family: Tahoma; color:black; font-size:10pt; text-align: center; font-weight: bold; ">
+                Check List Embarques/Check List Shipments
+              </td>
+            </tr>
+            <tr style=" height:5px;">
+              <td style="border-right: 1px solid black; "></td>
+            </tr>
+            <tr>
+              <td colspan="2" style="vertical-align: top; border-right: 1px solid black; width: 45%;">
+                <p style="font-family: Tahoma; color:black; font-size:9pt;">*El peso total de carga no debe exceder de 20000 kg. / <br> The total load weight must not exceed 20000 kg.  </p>
+
+                <table style="width: 100%; margin-top: 5px;">
+                  <tr>
+                    <td style="width: 20%; text-align:center; vertical-align:bottom;font-family: Tahoma; color:black; font-size:12pt; font-weight:bold;"></td>
+                    <td style="width: 20%; text-align:center; vertical-align:bottom;font-family: Tahoma; color:black; font-size:12pt; font-weight:bold;"></td>
+                    <!--Logo  -->
+                      <td  rowspan="2" style="width: 40%; text-align: center;">
+                        <img id="truckImg" src="" alt="Camión" style="width: 100%; height: auto;">
+                      </td>
+                     <!--Logo  -->
+                    <td style="width: 15%;"></td>
+                  </tr>
+                  <tr>
+                    <td style="text-align:center; vertical-align:bottom;font-family: Tahoma; color:black; font-size:9pt; font-weight:bold;">Peso </td>
+                    <td style="text-align:center; vertical-align:bottom;font-family: Tahoma; color:black; font-size:9pt; font-weight:bold;">Peso </td>
+                    <td style="">
+                    </td>
+                    <td ></td>
+                  </tr>
+                  <tr>
+                    <td style="text-align:center; vertical-align:bottom;font-family: Tahoma; color:black; font-size:9pt; font-weight:bold;">Isla</td>
+                    <td style="text-align:center; vertical-align:bottom;font-family: Tahoma; color:black; font-size:9pt; font-weight:bold;">pallet</td>
+                    <td style="border: 1px solid black; height: 20px;"></td>
+
+                    <td ></td>
+                  </tr>
+                  <tr>
+                    <td style="text-align:center; vertical-align:bottom;font-family: Tahoma; color:black; font-size:9pt; font-weight:bold;">(kg)</td>
+                    <td style="text-align:center; vertical-align:bottom;font-family: Tahoma; color:black; font-size:9pt; font-weight:bold;">(kg)</td>
+                    <td style="border: 1px solid black; height: 20px;"></td>
+                    <td ></td>
+                  </tr>
+                  <tr>
+                    <td style="text-align:center; vertical-align:bottom;font-family: Tahoma; color:black; font-size:9pt;"></td>
+                    <td style="text-align:center; vertical-align:bottom;font-family: Tahoma; color:black; font-size:9pt;"></td>
+                    <td style="border: 1px solid black; height: 20px;"></td>
+                    <td ></td>
+                  </tr>
+
+                  <tbody id="tabla-camion">
+                  </tbody>
+                  <script>
+                      document.getElementById("tabla-camion").innerHTML = Array(13)
+                          .fill(`
+                              <tr>
+                                  <td colspan="2" style="height: 20px;"></td>
+                                  <td style="border: 1px solid black; height: 20px;"></td>
+                                  <td style="height: 20px;"></td>
+                              </tr>
+                          `)
+                          .join("");
+                  </script>
+                  <tr>
+                    <td style="text-align:center; vertical-align:bottom;font-family: Tahoma; color:black; font-size:9pt; font-weight:bold;">Peso</td>
+                    <td style="text-align:center; vertical-align:bottom;font-family: Tahoma; color:black; font-size:9pt;"></td>
+                    <td style="border: 1px solid black; height: 20px;"></td>
+                    <td style="height: 20px;"></td>
+                  </tr>
+                  <tr>
+                    <td style="text-align:center; vertical-align:bottom;font-family: Tahoma; color:black; font-size:9pt; font-weight:bold;">Total</td>
+                    <td style="text-align:center; vertical-align:bottom;font-family: Tahoma; color:black; font-size:9pt;"></td>
+                    <td style="border: 1px solid black; height: 20px;"></td>
+                    <td style="height: 20px;"></td>
+                  </tr>
+                  <tr style=" height:10px;">
+                  </tr>
+                </table>
+              </td>
+              <td colspan="2" style="vertical-align: top; padding: 10px; width: 55%;">
+                <table style="width: 100%;">
+                  <tr>
+                    <th style="text-align: center; width:1%; font-family: Tahoma; color:black; font-size:9pt;"></th>
+                    <th style="text-align: left; "></th>
+                    <th style="text-align: center; width:15%; font-family: Tahoma; color:black; font-size:8pt;">SI / YES</th>
+                    <th style="text-align: center; width:15%; font-family: Tahoma; color:black; font-size:8pt;">NO / NO</th>
+                    <th style="text-align: center; width:1%; font-family: Tahoma; color:black; font-size:9pt;"></th>
+                  </tr>
+                  <tr>
+                    <td style="text-align: center;"></td>
+                    <td style="text-align: left; font-family: Tahoma; color:black; font-size:10pt; height:30px;">1. Material va etiquetado / Material is Labeled</td>
+                    <td style="text-align: center;"><input type="checkbox"></td>
+                    <td style="text-align: center;"><input type="checkbox"></td>
+                  </tr>
+                  <tr style=" height:20px;"></tr>
+                  <tr>
+                    <td style="text-align: center;"></td>
+                    <td style="text-align: left; font-family: Tahoma; color:black; font-size:10pt; height:30px;">2. Hoja de liberacion de calidad (Firmada)/ Signed Quality Sheet</td>
+                    <td style="text-align: center;"><input type="checkbox"></td>
+                    <td style="text-align: center;"><input type="checkbox"></td>
+                  </tr>
+                  <tr style=" height:20px;"></tr>
+                  <tr>
+                    <td style="text-align: center;"></td>
+                    <td style="text-align: left; font-family: Tahoma; color:black; font-size:10pt;">3. Número de parte en tarjeta FO-CA-036 coincide físicamente con la pieza / Part number on card FO-CA-036, physically matches part.</td>
+                    <td style="text-align: center;"><input type="checkbox"></td>
+                    <td style="text-align: center;"><input type="checkbox"></td>
+                  </tr>
+                  <tr style=" height:20px;"></tr>
+                  <tr>
+                    <td style="text-align: center;"></td>
+                    <td style="text-align: left; font-family: Tahoma; color:black; font-size:10pt;">4. Cantidad de piezas en la tarjeta FO-CA-036 coincide físicamente con la pieza / Number of pieces on card, FO-CA-036, physically matches part.</td>
+                    <td style="text-align: center;"><input type="checkbox"></td>
+                    <td style="text-align: center;"><input type="checkbox"></td>
+                  </tr>
+                  <tr style=" height:20px;"></tr>
+                  <tr>
+                    <td style="text-align: center;"></td>
+                    <td style="text-align: left; font-family: Tahoma; color:black; font-size:10pt;">5. Las piezas de la factura y físicas coinciden / The voice and physical pieces match.</td>
+                    <td style="text-align: center;"><input type="checkbox"></td>
+                    <td style="text-align: center;"><input type="checkbox"></td>
+                  </tr>
+                  <tr style=" height:20px;"></tr>
+                  <tr>
+                    <td style="text-align: center;"></td>
+                    <td style="text-align: left; font-family: Tahoma; color:black; font-size:10pt;">6. Cantidad de piezas conicide con factura / Quantity of parts matches invoice</td>
+                    <td style="text-align: center;"><input type="checkbox"></td>
+                    <td style="text-align: center;"><input type="checkbox"></td>
+                  </tr>
+                  <tr style=" height:20px;"></tr>
+                  <tr>
+                    <td style="text-align: center;"></td>
+                    <td colspan="3" style="text-align: left; width:10px; font-family: Tahoma; color:black; font-size:10pt;">
+                      <strong>Observaciones:</strong>
+                  </tr>
+                  <tr>
+                    <td style="text-align: center;"></td>
+                    <td colspan="3" style="text-align: left; width:10px; font-family: Tahoma; color:black; font-size:12pt; border-bottom: 1px solid black; height:20px;">
+                  </tr>
+                  <tr>
+                    <td style="text-align: center;"></td>
+                    <td colspan="3" style="text-align: left; width:10px; font-family: Tahoma; color:black; font-size:12pt; border-bottom: 1px solid black; height:20px;">
+                  </tr>
+                  <tr>
+                    <td style="text-align: center;"></td>
+                    <td colspan="3" style="text-align: left; width:10px; font-family: Tahoma; color:black; font-size:12pt; border-bottom: 1px solid black; height:20px;">
+                  </tr>
+                </table>
+
+              </td>
+            </tr>
+          </table>
+
+          <table style="
+                  width: 100%;
+                  border-collapse: collapse;
+                  table-layout: fixed;">
+            <tr>
+              <th colspan="2" style="width: 50%; text-align: left; font-family: Tahoma; color:black; font-size:10pt;">CARGÓ</th>
+              <th colspan="2" style="width: 50%; text-align: left; font-family: Tahoma; color:black; font-size:10pt;">REVISADO POR:</th>
+            </tr>
+          </table>
+          <table style="
+                  width: 100%;
+                  border-collapse: collapse;
+                  table-layout: fixed;">
+            <tr>
+              <td style="width: 10%; text-align: right; font-family: Tahoma; color:black; font-size:9pt; padding-right: 5px;">Nombre:</td>
+              <td style="width: 40%; border-bottom: 1px solid black; min-height: 20px;"></td>
+              <td style="width: 10%; text-align: right; font-family: Tahoma; color:black; font-size:9pt; padding-right: 5px;">Nombre:</td>
+              <td style="width: 40%; text-align: left; border-bottom: 1px solid black; min-height: 20px;"></td>
+            </tr>
+
+            <tr>
+              <td style="text-align: right; font-family: Tahoma; color:black; font-size:9pt;">Firma:</td>
+              <td style="text-align: left; border-bottom: 1px solid black;"></td>
+              <td style="text-align: right; font-family: Tahoma; color:black; font-size:9pt;">Firma:</td>
+              <td style="text-align: center; font-family: Tahoma; color:black; font-size:12pt; border-bottom: 1px solid black;"></td>
+            </tr>
+            <tr>
+              <td style="text-align: right; font-family: Tahoma; color:black; font-size:9pt;">#Empleado:</td>
+              <td style="text-align: left; border-bottom: 1px solid black;"></td>
+              <td style="text-align: right; font-family: Tahoma; color:black; font-size:12pt;"></td>
+              <td style="text-align: center; font-family: Tahoma; color:black; font-size:12pt; "></td>
+            </tr>
+          </table>
+        </div>
+
+        <div class="boton-flotante">
+            <button onclick="descargarPDF()" class="btn btn-success btn-lg">
+                <i class="bi bi-cloud-download"></i>
+            </button>
+        </div>
+    </body>
+    </html>

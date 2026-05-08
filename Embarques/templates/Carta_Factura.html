@@ -1,0 +1,403 @@
+    <!DOCTYPE html>
+    <html lang="es">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Carta Factura</title>
+        <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css" rel="stylesheet">
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.9.1/html2pdf.bundle.min.js"></script>
+        <style>
+            body {
+                font-family: Tahoma;
+                background-color: #f4f4f4;
+                margin: 0;
+                padding: 20px;
+                line-height: 1.6;
+            }
+            .container {
+                max-width: 800px;
+                margin: 0 auto;
+                background-color: #fff;
+                padding: 10px;
+                border-radius: 8px;
+                box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            }
+
+            th {
+                background-color: #bfbebe;
+                color: black;
+                text-align:center;
+            }
+
+            .boton-flotante {
+              position: fixed;
+              bottom: 20px;
+              right: 20px;
+              z-index: 1000;
+            }
+
+            .logo {
+                height: 75px;
+            }
+        </style>
+        <script>
+        async function descargarPDF() {
+            const contenido = document.getElementById('contenido');
+
+            // Opciones para la generación del PDF
+            const opciones = {
+                margin: 0.1,
+                filename: 'reporte.pdf',
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2 },
+                jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
+            };
+
+            // Generar el PDF
+            await html2pdf().from(contenido).set(opciones).save();
+        }
+    // URL de la API que devuelve la imagen
+    const logoUrl = "https://198.19.82.227/OrdenSalida/api/file/?tipo=logo";
+
+    // Función para obtener la imagen desde la API
+    async function fetchLogoImage() {
+        try {
+            const response = await fetch(logoUrl);
+            if (!response.ok) {
+                throw new Error(`Error al obtener la imagen: ${response.statusText}`);
+            }
+            // Obtener la URL del recurso
+            const blob = await response.blob();
+            const imageUrl = URL.createObjectURL(blob);
+
+            // Asignar la URL como el src de la imagen
+            const imgElement = document.getElementById("logoImg");
+            imgElement.src = imageUrl;
+        } catch (error) {
+            console.error("Error al cargar el logo:", error);
+        }
+    }
+
+    // Llamar a la función para cargar la imagen
+    fetchLogoImage();
+    </script>
+    </head>
+    <body>
+        <div id="contenido" class="container">
+            <table style="
+                    width: 100%;
+                    border-collapse: collapse;">
+              <tr >
+                <th rowspan="4" style="text-align:left; font-size:9pt; font-family: Tahoma;
+                    border-left: 2px solid black;border-top: 2px solid black;border-bottom: 2px solid black; text-align:center; width:25%;">
+                    <div style="position: relative; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 13pt; font-family: Tahoma; height: 80px;">
+                        <img id="logoImg" src="" alt="Logo" class="logo"
+                            style="position: absolute; left: 0; top: 50%; transform: translateY(-50%);">
+                    </div>
+                </th>
+              </tr>
+              <tr >
+                <th rowspan="3" style="text-align:left; width: 50%; font-size:10pt; font-family: Tahoma;
+                    border-top: 2px solid black;border-bottom: 2px solid black;">
+                    <div style="position: relative; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 13pt; font-family: Tahoma; height: 80px;">
+                       <strong>COMMERCIAL INVOICE <br>CARTA FACTURA </strong>
+                    </div>
+                </th>
+              </tr>
+              <tr >
+                <th style="text-align:left; font-size:9pt; font-family: Tahoma;
+                     border-right: 2px solid black; border-top: 2px solid black; border-left: 2px solid black; text-align:center; height: 40px;">
+                  <strong>DOCUMENT NUMBER <br> NÚMERO DE DOCUMENTO</strong>
+                </th>
+              </tr>
+              <tr >
+                <td   style="width: 100%; text-align: center; height: 40px; border: 2px solid black;">
+                    #
+                </td>
+              </tr>
+            </table>
+            <table style="
+                    width: 100%;
+                    border-collapse: collapse;">
+              <tr >
+                <th style="text-align:left; font-size:9pt; font-family: Tahoma;
+                    border-left: 2px solid black; text-align:center; width:40%;">
+                    DATE OF EXPORTATION <br>FECHA DE EXPORTACIÓN
+                </th>
+                <th style="text-align:left; font-size:9pt; font-family: Tahoma;
+                    border-left: 2px solid black; border-right: 2px solid black; text-align:center; width:60%;">
+                    EXPORT REFERENCES <br> REFERENCIAS DE EXPORTACIÓN
+                </th>
+              </tr>
+              <tr >
+                <td style="text-align:left; font-size:9pt; font-family: Tahoma;
+                    border-top: 2px solid black; border-left: 2px solid black; text-align:center; width:40%;">
+                    #
+                </td>
+                <td style="text-align:left; font-size:9pt; font-family: Tahoma;
+                    border-top: 2px solid black; border-left: 2px solid black; border-right: 2px solid black; text-align:center; width:60%;">
+                    #
+                </td>
+              </tr>
+              <tr >
+                <th style="text-align:left; font-size:9pt; font-family: Tahoma;
+                    border-top: 2px solid black; border-left: 2px solid black; text-align:center; width:40%;">
+                    SENDER - EXPORTER <br> REMITENTE - EXPORTADOR
+                </th>
+                <th style="text-align:left; font-size:9pt; font-family: Tahoma;
+                    border-top: 2px solid black; border-left: 2px solid black; border-right: 2px solid black; text-align:center; width:60%;">
+                    EMPAQUE RETORNABLE PROPIEDAD DE:
+                </th>
+              </tr>
+              <tr >
+                <td style="text-align:left; font-size:9pt; font-family: Tahoma;
+                    border-top: 2px solid black; border-left: 2px solid black; text-align:center; width:40%;">
+                    #
+                </td>
+                <td style="text-align:left; font-size:9pt; font-family: Tahoma;
+                    border-top: 2px solid black; border-left: 2px solid black; border-right: 2px solid black; text-align:center; width:60%;">
+                    #
+                </td>
+              </tr>
+              <tr >
+                <th style="text-align:left; font-size:9pt; font-family: Tahoma;
+                    border-top: 2px solid black; border-left: 2px solid black; text-align:center; width:40%;">
+                    COUNTRY OF ULTIMATE DESTINATION <br> PAÍS DE ÚLTIMO DESTINO
+                </th>
+                <th style="text-align:left; font-size:9pt; font-family: Tahoma;
+                    border-top: 2px solid black; border-left: 2px solid black; border-right: 2px solid black; text-align:center; width:60%;">
+                    SHIP TO:
+                </th>
+              </tr>
+              <tr >
+                <td style="text-align:left; font-size:9pt; font-family: Tahoma;
+                    border-top: 2px solid black; border-left: 2px solid black;  text-align:center; width:40%;">
+                    #
+                </td>
+                <td style="text-align:left; font-size:9pt; font-family: Tahoma;
+                    border-top: 2px solid black; border-left: 2px solid black; border-right: 2px solid black; text-align:center; width:60%;">
+                    #
+                </td>
+              </tr>
+            </table>
+            <table style="
+                    width: 100%;
+                    border-collapse: collapse;
+                    table-layout: fixed;">
+              <tr>
+                <th style="width:8%; font-size:7pt; font-family: Tahoma; border-top: 2px solid black; border-left: 2px solid black; ">ITEM</th>
+                <th style="width:9%; font-size:7pt; font-family: Tahoma; border-top: 2px solid black; border-left: 2px solid black; ">PACKAGES</th>
+                <th style="width:10%; font-size:7pt; font-family: Tahoma; border-top: 2px solid black; border-left: 2px solid black; ">PART NUMBER</th>
+                <th style="width:8%; font-size:7pt; font-family: Tahoma; border-top: 2px solid black; border-left: 2px solid black; ">QUANTITY</th>
+                <th style="width:22%; font-size:7pt; font-family: Tahoma; border-top: 2px solid black; border-left: 2px solid black; ">DESCRIPTION OF GOODS</th>
+                <th style="width:8%; font-size:7pt; font-family: Tahoma; border-top: 2px solid black; border-left: 2px solid black; "> ORIGIN COUNTRY</th>
+                <th style="width:6%; font-size:7pt; font-family: Tahoma; border-top: 2px solid black; border-left: 2px solid black; ">MU</th>
+                <th style="width:9%; font-size:7pt; font-family: Tahoma; border-top: 2px solid black; border-left: 2px solid black; ">GROSS WEIGHT</th>
+                <th style="width:10%; font-size:7pt; font-family: Tahoma; border-top: 2px solid black; border-left: 2px solid black; ">UNIT PRICE</th>
+                <th style="width:10%; font-size:7pt; font-family: Tahoma; border-top: 2px solid black; border-left: 2px solid black; border-right: 2px solid black; ">SUBTOTAL</th>
+              </tr>
+              <tr>
+                <th style="width:8%; font-size:7pt; font-family: Tahoma; border-top: 2px solid black; border-left: 2px solid black; ">PARTIDA</th>
+                <th style="width:9%; font-size:7pt; font-family: Tahoma; border-top: 2px solid black; border-left: 2px solid black; ">PAQUETES/ BULTOS</th>
+                <th style="width:10%; font-size:7pt; font-family: Tahoma; border-top: 2px solid black; border-left: 2px solid black; ">NÚMERO DE PARTE</th>
+                <th style="width:8%; font-size:7pt; font-family: Tahoma; border-top: 2px solid black; border-left: 2px solid black; ">CANTIDAD</th>
+                <th style="width:22%; font-size:7pt; font-family: Tahoma; border-top: 2px solid black; border-left: 2px solid black; ;">DESCRIPCION DE LAS MERCANCIAS</th>
+                <th style="width:8%; font-size:7pt; font-family: Tahoma; border-top: 2px solid black; border-left: 2px solid black; "> PAIS DE ORIGEN</th>
+                <th style="width:6%; font-size:7pt; font-family: Tahoma; border-top: 2px solid black; border-left: 2px solid black; ">UM</th>
+                <th style="width:9%; font-size:7pt; font-family: Tahoma; border-top: 2px solid black; border-left: 2px solid black; ">PESO BRUTO</th>
+                <th style="width:10%; font-size:7pt; font-family: Tahoma; border-top: 2px solid black; border-left: 2px solid black; ">PRECIO UNITARIO</th>
+                <th style="width:10%; font-size:7pt; font-family: Tahoma; border-top: 2px solid black; border-left: 2px solid black; border-right: 2px solid black; ">SUBTOTAL</th>
+              </tr>
+              <tr style=" height:25px;">
+                  <td style="border-top: 2px solid black; border-left: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;"># </td>
+                  <td style="border-top: 2px solid black; border-left: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;"> </td>
+                  <td style="border-top: 2px solid black; border-left: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;"> </td>
+                  <td style="border-top: 2px solid black; border-left: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;"> </td>
+                  <td style="border-top: 2px solid black; border-left: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;"> </td>
+                  <td style="border-top: 2px solid black; border-left: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;"> </td>
+                  <td style="border-top: 2px solid black; border-left: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;"> </td>
+                  <td style="border-top: 2px solid black; border-left: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;"> </td>
+                  <td style="border-top: 2px solid black; border-left: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;"> </td>
+                  <td style="border-top: 2px solid black; border-left: 2px solid black; border-right: 2px solid black; font-size: 8pt; font-family: Tahoma; display: flex; justify-content: space-between; padding: 4px;">
+                      <table style="width: 100%; border:none; table-layout: fixed;">
+                          <tr>
+                              <td style="text-align: left;width: 20%;">$</td>
+                              <td style="text-align: right; width: 80%;">-</td>
+                          </tr>
+                      </table>
+                  </td>
+              </tr>
+              <tbody id="tabla">
+              </tbody>
+              <script>
+                  document.getElementById("tabla").innerHTML = Array(5)
+                         .fill(`
+                             <tr style=" height:25px;">
+                                <td style="border-top: 2px solid black; border-left: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;"># </td>
+                                <td style="border-top: 2px solid black; border-left: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;"> </td>
+                                <td style="border-top: 2px solid black; border-left: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;"> </td>
+                                <td style="border-top: 2px solid black; border-left: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;"> </td>
+                                <td style="border-top: 2px solid black; border-left: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;"> </td>
+                                <td style="border-top: 2px solid black; border-left: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;"> </td>
+                                <td style="border-top: 2px solid black; border-left: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;"> </td>
+                                <td style="border-top: 2px solid black; border-left: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;"> </td>
+                                <td style="border-top: 2px solid black; border-left: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;"> </td>
+                                <td style="border-top: 2px solid black; border-left: 2px solid black; border-right: 2px solid black; font-size: 8pt; font-family: Tahoma; display: flex; justify-content: space-between; padding: 4px;">
+                                    <table style="width: 100%; border:none; table-layout: fixed;">
+                                        <tr>
+                                            <td style="text-align: left;width: 20%;">$</td>
+                                            <td style="text-align: right; width: 80%;">-</td>
+                                        </tr>
+                                    </table>
+                                </td>
+                              </tr>
+                         `)
+                         .join("");
+              </script>
+              <tr style=" height:25px;">
+                <td colspan="10" style="border-top: 2px solid black; border-left: 2px solid black; border-right: 2px solid black; font-size:7pt; text-align: center;font-family: Tahoma;">LOS MATERIALES DE EMPAQUE REUTILIZABLES DEBERAN SER RETORNADOS BAJO LA REGLA 4.3.18. DE LAS REGLAS GENERALES DE COMERCIO EXTERIOR VIGENTES </td>
+              </tr>
+              <tbody id="tabla2">
+              </tbody>
+              <script>
+                  document.getElementById("tabla2").innerHTML = Array(2)
+                         .fill(`
+                             <tr style=" height:25px;">
+                                <td style="border-top: 2px solid black; border-left: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;"># </td>
+                                <td style="border-top: 2px solid black; border-left: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;"> </td>
+                                <td style="border-top: 2px solid black; border-left: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;"> </td>
+                                <td style="border-top: 2px solid black; border-left: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;"> </td>
+                                <td style="border-top: 2px solid black; border-left: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;"> </td>
+                                <td style="border-top: 2px solid black; border-left: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;"> </td>
+                                <td style="border-top: 2px solid black; border-left: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;"> </td>
+                                <td style="border-top: 2px solid black; border-left: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;"> </td>
+                                <td style="border-top: 2px solid black; border-left: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;"> </td>
+                                <td style="border-top: 2px solid black; border-left: 2px solid black; border-right: 2px solid black; font-size: 8pt; font-family: Tahoma; display: flex; justify-content: space-between; padding: 4px;">
+                                    <table style="width: 100%; border:none; table-layout: fixed;">
+                                        <tr>
+                                            <td style="text-align: left;width: 20%;">$</td>
+                                            <td style="text-align: right; width: 80%;">-</td>
+                                        </tr>
+                                    </table>
+                                </td>
+                              </tr>
+                         `)
+                         .join("");
+              </script>
+              <tr style=" height:25px;">
+                  <td style="border-top: 2px solid black; border-left: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;"># </td>
+                  <td style="border-top: 2px solid black; border-left: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;"> </td>
+                  <td style="border-top: 2px solid black; border-left: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;"> </td>
+                  <td style="border-top: 2px solid black; border-left: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;"> </td>
+                  <td style="border-top: 2px solid black; border-left: 2px solid black;  font-size:7pt; text-align: center;font-family: Tahoma; color:red;">IDENTIFICADOR EB </td>
+                <td style="border-top: 2px solid black; border-left: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;"> </td>
+                  <td style="border-top: 2px solid black; border-left: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;"> </td>
+                  <td style="border-top: 2px solid black; border-left: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;"> </td>
+                  <td style="border-top: 2px solid black; border-left: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;"> </td>
+                  <td style="border-top: 2px solid black; border-left: 2px solid black; border-right: 2px solid black; font-size: 8pt; font-family: Tahoma; display: flex; justify-content: space-between; padding: 4px;">
+                      <table style="width: 100%; border:none; table-layout: fixed;">
+                          <tr>
+                              <td style="text-align: left;width: 20%;">$</td>
+                              <td style="text-align: right; width: 80%;">-</td>
+                          </tr>
+                      </table>
+                  </td>
+              </tr>
+              <tbody id="tabla3">
+              </tbody>
+              <script>
+                  document.getElementById("tabla3").innerHTML = Array(2)
+                         .fill(`
+                             <tr style=" height:25px;">
+                                <td style="border-top: 2px solid black; border-left: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;"># </td>
+                                <td style="border-top: 2px solid black; border-left: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;"> </td>
+                                <td style="border-top: 2px solid black; border-left: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;"> </td>
+                                <td style="border-top: 2px solid black; border-left: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;"> </td>
+                                <td style="border-top: 2px solid black; border-left: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;"> </td>
+                                <td style="border-top: 2px solid black; border-left: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;"> </td>
+                                <td style="border-top: 2px solid black; border-left: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;"> </td>
+                                <td style="border-top: 2px solid black; border-left: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;"> </td>
+                                <td style="border-top: 2px solid black; border-left: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma;"> </td>
+                                <td style="border-top: 2px solid black; border-left: 2px solid black; border-right: 2px solid black; font-size: 8pt; font-family: Tahoma; display: flex; justify-content: space-between; padding: 4px;">
+                                    <table style="width: 100%; border:none; table-layout: fixed;">
+                                        <tr>
+                                            <td style="text-align: left;width: 20%;">$</td>
+                                            <td style="text-align: right; width: 80%;">-</td>
+                                        </tr>
+                                    </table>
+                                </td>
+                              </tr>
+                         `)
+                         .join("");
+              </script>
+              <tr style=" height:25px;">
+                <th colspan="6" style="border-top: 2px solid black; border-left: 2px solid black; font-size:8pt; text-align: center;font-family: Tahoma; font-weight:bold;">VALOR TOTAL DE LA MERCANCIA PARA FINES ADUANALES </th>
+                <th rowspan="2" style="border-top: 2px solid black; border-left: 2px solid black; border-bottom: 2px solid black;  font-size:8pt; text-align: center;font-family: Tahoma; font-weight:bold;"> TOTAL</th>
+                <td colspan="3" rowspan="2" style="border: 2px solid black;  font-size: 10pt; font-family: Tahoma; padding: 4px; font-weight: bold; ">
+                    <table style="width: 100%; border-collapse: collapse; table-layout: fixed;">
+                        <tr>
+                            <td style="text-align: left;width: 33%;">$</td>
+                            <td style="text-align: center; width: 34%;">-</td>
+                            <td style="text-align: right; width: 33%;">USD</td>
+                        </tr>
+                    </table>
+                </td>
+              </tr>
+              <tr style=" height:25px;">
+                <th colspan="6" style="border-top: 2px solid black; border-left: 2px solid black; border-bottom: 2px solid black;  font-size:8pt; text-align: center;font-family: Tahoma; font-weight:bold;">TOTAL VALUE OF GOODS FOR CUSTOMS PURPOSES </th>
+              </tr>
+            </table>
+            <table style="
+                    width: 100%;
+                    border-collapse: collapse;
+                    table-layout: fixed;">
+              <tr style=" height:25px;">
+                <th style="border-left: 2px solid black; width:20%; font-size:8pt; text-align: center;font-family: Tahoma; font-weight:bold;">CONTAINER NUMBER <br>NÚMERO DE CONTENEDOR  </th>
+                <th style="border-left: 2px solid black; width:15%; font-size:8pt; text-align: center;font-family: Tahoma; font-weight:bold;"> SEAL NUMBER <br>NÚMERO DE SELLO</th>
+                <th style="border-left: 2px solid black; width:; font-size:8pt; text-align: center;font-family: Tahoma; font-weight:bold;">TAX ID </th>
+                <th style="border-left: 2px solid black; border-right: 2px solid black; width:35%; font-size:8pt; text-align: center;font-family: Tahoma; font-weight:bold;"> RETURN PITEX <br>RETORNO PITEX</th>
+              </tr>
+              <tr style=" height:25px;">
+                  <td style="border-left: 2px solid black; border-top: 2px solid black; font-size: 8pt; font-family: Tahoma; padding: 4px; font-weight: bold; text-align:center; ">
+                  <td style="border-left: 2px solid black; border-top: 2px solid black; font-size: 8pt; font-family: Tahoma; padding: 4px; font-weight: bold; text-align:center; ">
+                  <td style="border-left: 2px solid black; border-top: 2px solid black; font-size: 8pt; font-family: Tahoma; padding: 4px; font-weight: bold; text-align:center; ">
+                  <td style="border-left: 2px solid black; border-top: 2px solid black; border-right: 2px solid black; font-size: 8pt; font-family: Tahoma; padding: 4px; font-weight: bold; text-align:center; color:red;">
+                    NUMERO IMMEX 1507-2006
+                </td>
+              </tr>
+            </table>
+            <table style="
+                    width: 100%;
+                    border-collapse: collapse;
+                    table-layout: fixed;">
+              <tr style=" height:25px;">
+                <th style="border-top: 2px solid black; border-left: 2px solid black; width:40%; font-size:8pt; text-align: center;font-family: Tahoma; font-weight:bold;">COMMENTS / OBSERVACIONES </th>
+                <th style="border-top: 2px solid black; border-left: 2px solid black; width:25%; font-size:8pt; text-align: center;font-family: Tahoma; font-weight:bold;"> DATE / FECHA</th>
+                <td style="border-top: 2px solid black; border-left: 2px solid black; border-right: 2px solid black; width:35; font-size:8pt; text-align: center;font-family: Tahoma; font-weight:bold;"> </td>
+              </tr>
+              <tr style=" height:100px;">
+                  <td rowspan="2" style="border-left: 2px solid black; border-top: 2px solid black; font-size: 8pt; font-family: Tahoma; padding: 4px; font-weight: bold; text-align:center; ">
+                  </td>
+                  <td colspan="2" style="border-left: 2px solid black;border-right: 2px solid black; border-top: 2px solid black; font-size: 8pt; font-family: Tahoma; padding: 4px; font-weight: bold; text-align:center; "></td>
+              </tr>
+              <tr style=" height:25px;">
+                  <th  colspan="2" style="border-left: 2px solid black;border-right: 2px solid black; border-top: 2px solid black; font-size: 8pt; font-family: Tahoma; padding: 4px; text-align:center; ">
+                      NAME AND SIGNATURE / NOMBRE Y FIRMA
+                  </th>
+              </tr>
+              <tr style=" height:25px;">
+                  <th  colspan="3" style="border-bottom: 2px solid black;border-left: 2px solid black;border-right: 2px solid black; border-top: 2px solid black; font-size: 8pt; font-family: Tahoma; padding: 4px; text-align:center; ">
+                      These commodities are licensed for ultimate destination shown. Division contrary to the United States Law is prohibited. <br>
+                      I declare that all information contained in this invoice to be true and correct. Declaro que toda la información contenida en esta factura es verdadera y correcta.
+                  </th>
+              </tr>
+            </table>
+        </div>
+        <div class="boton-flotante">
+            <button onclick="descargarPDF()" class="btn btn-success btn-lg">
+                <i class="bi bi-cloud-download"></i>
+            </button>
+        </div>
+    </body>
+    </html>

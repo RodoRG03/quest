@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Orden Rechazada</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f4f4;
+        }
+        .container {
+            width: 80%;
+            margin: 0 auto;
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #d9534f;
+        }
+        p {
+            font-size: 16px;
+            color: #555;
+        }
+        .details {
+            margin-top: 20px;
+            border-top: 1px solid #ddd;
+            padding-top: 10px;
+        }
+        .details p {
+            margin: 5px 0;
+        }
+        .footer {
+            margin-top: 20px;
+            text-align: center;
+            font-size: 14px;
+            color: #888;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Orden Rechazada</h1>
+        <p>La orden con el folio {{ folio }} ha sido rechazada.</p>
+        <div class="details">
+            <p><strong>Nombre del Transportista:</strong> {{ nombre_transportista }}</p>
+            <p><strong>Línea de Transporte:</strong> {{ linea_transporte }}</p>
+            <p><strong>Proveedor:</strong> {{ proveedor }}</p>
+            <p><strong>Tipo de Entrega:</strong> {{ tipo_entrega }}</p>
+            <p><strong>Persona que Recibe:</strong> {{ persona_recibe }}</p>
+            <p><strong>Placas de Transporte:</strong> {{ placas_transporte }}</p>
+            <p><strong>Planta:</strong> {{ planta }}</p>
+            <p><strong>Fecha de Creación:</strong> {{ fecha_creacion }}</p>
+            <p><strong>Estatus:</strong> {{ estatus }}</p>
+        </div>
+        <div class="footer">
+            <p>Este es un mensaje automático, por favor no responda.</p>
+        </div>
+    </div>
+</body>
+</html>
