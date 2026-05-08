@@ -32,6 +32,10 @@ CORS_ORIGIN_ALLOW_ALL = True
 X_FRAME_OPTIONS = 'SAMEORIGIN'  # Permite en el mismo origen
 # O para permitirlo desde cualquier origen:
 X_FRAME_OPTIONS = 'ALLOWALL'
+<<<<<<< HEAD
+=======
+
+>>>>>>> embCamb
 # Application definition
 
 INSTALLED_APPS = [
@@ -77,7 +81,8 @@ TEMPLATES = [
         'DIRS': [
             # Agrega la ruta al directorio de plantillas de tu aplicación
             os.path.join(BASE_DIR, 'OrdenSalida', 'templates'),  # Reemplaza 'miapp' con el nombre de tu aplicación
-            os.path.join(BASE_DIR, 'flujo_aprobacion', 'templates')
+            os.path.join(BASE_DIR, 'flujo_aprobacion', 'templates'),
+            os.path.join(BASE_DIR, 'Embarques', 'templates')
         ],
         'APP_DIRS': True,
         'OPTIONS': {
@@ -98,28 +103,14 @@ WSGI_APPLICATION = 'OSQuestum.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/4.2/ref/settings/#databases
 DATABASES = {
-    # # Questum
-    # 'default': {
-    #     'ENGINE': 'mssql',
-    #     'NAME': 'OrdenesSalida',                         # Nombre de tu base de datos
-    #     'USER': 'userordenessalida',                              # Nombre de usuario de SQL Server
-    #     'PASSWORD': 'User#Ord-Sal,24',
-    #     'HOST': '172.20.49.48\QAMLOC,58826',       # Nombre del servidor SQL Server
-    #     'PORT': '',                                   # Puerto (deja vacío si es el puerto predeterminado)
-    #     'OPTIONS': {
-    #         'driver': 'ODBC Driver 17 for SQL Server',  # Nombre del controlador ODBC
-    #     },
-    # },
-
-
-    #Local
+    # Questum
     'default': {
         'ENGINE': 'mssql',
-        'NAME': 'OrdenesSalidaEmbarques',  # Nombre de tu base de datos
-        'USER': 'userordenessalida',  # Nombre de usuario de SQL Server
+        'NAME': 'OrdenesSalidaEmbarques',                         # Nombre de tu base de datos
+        'USER': 'userordenessalida',                              # Nombre de usuario de SQL Server
         'PASSWORD': 'User#Ord-Sal,24',
-        'HOST': '172.20.49.48\QAMLOC,58826',  # Nombre del servidor SQL Server
-        'PORT': '',  # Puerto (deja vacío si es el puerto predeterminado)
+        'HOST': '172.20.49.48\QAMLOC,58826',       # Nombre del servidor SQL Server
+        'PORT': '',                                   # Puerto (deja vacío si es el puerto predeterminado)
         'OPTIONS': {
             'driver': 'ODBC Driver 17 for SQL Server',  # Nombre del controlador ODBC
         },
@@ -162,11 +153,12 @@ USE_TZ = True
 
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/4.2/howto/static-files/
-FACTURAS_DIRECTORY = r"C:\Facturas_Embarques"
-FACTURAS_URL = "/facturas/"
+FACTURAS_DIRECTORY = r"D:\Facturas_Embarques"
+FACTURAS_URL = "/facturas/"  # URL accesible para los archivos
+
 STATIC_URL = 'static/'
-MEDIA_ROOT = os.path.join(BASE_DIR)
 MEDIA_URL = '/archivos/'
+MEDIA_ROOT = os.path.join(BASE_DIR)
 # Default primary key field type
 # https://docs.djangoproject.com/en/4.2/ref/settings/#default-auto-field
 
@@ -196,10 +188,18 @@ REST_FRAMEWORK = {
 # EMAIL_HOST_PASSWORD = 'Data2022**'
 # EMAIL_USE_TLS = False
 
+# EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+# EMAIL_HOST = '172.20.19.9'  # Dirección IP del servidor SMTP
+# EMAIL_PORT = 25  # Puerto SMTP
+# EMAIL_USE_TLS = False  # No se usará TLS
+# EMAIL_USE_SSL = False  # No se usará SSL (esto y EMAIL_USE_TLS deben ser False)
+# EMAIL_HOST_USER = ''  # Deja vacío si no necesitas autenticación
+# EMAIL_HOST_PASSWORD = ''  # Deja vacío si no necesitas autenticación
+
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-EMAIL_HOST = '172.20.19.9'  # Dirección IP del servidor SMTP
-EMAIL_PORT = 25  # Puerto SMTP
-EMAIL_USE_TLS = False  # No se usará TLS
-EMAIL_USE_SSL = False  # No se usará SSL (esto y EMAIL_USE_TLS deben ser False)
-EMAIL_HOST_USER = ''  # Deja vacío si no necesitas autenticación
-EMAIL_HOST_PASSWORD = ''  # Deja vacío si no necesitas autenticación
+EMAIL_HOST = 'smtp.gmail.com'
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
+EMAIL_HOST_USER = 'carlosalmaras850@gmail.com'  # Cambia esto por tu dirección de correo Gmail
+EMAIL_HOST_PASSWORD = 'plgd wswi xfbf jiga'  # Cambia esto por tu contraseña de Gmail
+

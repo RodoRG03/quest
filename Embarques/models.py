@@ -90,6 +90,7 @@ class EstandarPack(models.Model):
     Parte = models.CharField(max_length=30, null=True, blank=True)
     ItemM2 = models.CharField(max_length=60, null=True, blank=True)
     Pz = models.CharField(max_length=60, null=True, blank=True)
+    #TipoEmp = models.ForeignKey(Empaque, on_delete=models.SET_NULL,null=True)
     Cantidad = models.CharField(max_length=60, null=True, blank=True)
     itemEmp = models.CharField(max_length=60, null=True)
     Item_Description = models.TextField(null=True)
@@ -116,7 +117,7 @@ class Proveedor(models.Model):
 class Clientes(models.Model):
     Customer_number = models.CharField(max_length=30, null=True, blank=True)
     Clientes = models.CharField(max_length=60, null=True, blank=True)
-    idProv = models.ForeignKey(Proveedor, on_delete=models.SET_NULL, null=True)
+    idProv = models.ForeignKey(Proveedor, on_delete=models.SET_NULL, null=True, related_name='clientes')
     Operating_Unit = models.CharField(max_length=30, null=True, blank=True)  # org code
     planta_nombre = models.CharField(max_length=30, null=True, blank=True)
     is_active = models.BooleanField(default=True)
@@ -125,7 +126,7 @@ class Clientes(models.Model):
 class Procesos(models.Model):
     Proceso = models.CharField(max_length=60, null=True, blank=True)
     Items = models.TextField(null=True, blank=True)
-    idCliente = models.ForeignKey(Clientes, on_delete=models.PROTECT)
+    idCliente = models.ForeignKey(Clientes, on_delete=models.PROTECT, related_name='procesos')
     is_active = models.BooleanField(default=True)
 
 
@@ -137,6 +138,20 @@ class CertificadoOrigen(models.Model):
     Fecha_Vencimiento = models.DateField(null=True, blank=True)
     is_active = models.BooleanField(default=True)
     Clientes = models.CharField(max_length=60, null=True, blank=True)
+
+
+def adjunto_file_path(instance, filename):
+    # Construye la ruta del archivo
+    customer_number = instance.certificado.Customer_Number
+    org_code = instance.certificado.Operating_Unit
+    return os.path.join('EmbarquesFiles', 'Certificados', org_code, customer_number, filename)
+
+
+class Documento(models.Model):
+    certificado = models.ForeignKey(CertificadoOrigen, related_name='documentos', on_delete=models.PROTECT)
+    documento = models.FileField(upload_to=adjunto_file_path)
+    tipo_doc = models.IntegerField(default=1) # 1 - certificado, 2 - carta porte
+    is_active = models.BooleanField(default=True)
 
 
 class CatalogoLeyenda(models.Model):
@@ -169,6 +184,7 @@ class EstatusEmbarques(models.Model):
 
 class EncabezadoEmbarque(models.Model):
     folio = models.CharField(max_length=60, null=True, blank=True) # planta-fecha_consecutivo
+    factura = models.CharField(max_length=60, null=True, blank=True)
     estatus = models.ForeignKey(EstatusEmbarques, on_delete=models.SET_NULL, null=True)
     billTo = models.CharField(max_length=40, null=True, blank=True)
     customer = models.CharField(max_length=360)
@@ -177,14 +193,18 @@ class EncabezadoEmbarque(models.Model):
     incoterm = models.CharField(max_length=30, null=True, blank=True)
     ordenC = models.CharField(max_length=50, null=True, blank=True)
     pedido = models.IntegerField() # no pedido
-    planta = models.CharField(max_length=30, null=True, blank=True) #organization code
+    planta = models.CharField(max_length=30, null=True, blank=True) # organization code
     sales_rep = models.CharField( max_length=240, null=True, blank=True)
     shipTo = models.CharField(max_length=50, null=True, blank=True)
     tipo_pedido = models.CharField(max_length=50)
     warehouse = models.CharField(max_length=10, null=True, blank=True)
+    fecha_creacion = models.DateField(auto_now_add=True)
+    create_by = models.CharField(max_length=60, null=True, blank=True)
+    is_active = models.BooleanField(default=True)
+    #subinventary  = models.CharField(max_length=150, null=True, blank=True)
     sello = models.CharField(max_length=255, null=True, blank=True)
     transporte = models.ForeignKey(TransportistaEmbarques, on_delete=models.SET_NULL, null=True)
-    num_realese = models.IntegerField(null=True,)
+    num_realese = models.CharField(max_length=50, null=True, blank=True)
     caja = models.CharField(max_length=50, null=True, blank=True)
     LO_reference = models.CharField(max_length=50, null=True, blank=True)
     fecha_creacion = models.DateTimeField(auto_now_add=True)
@@ -224,7 +244,7 @@ class EncabezadoEmbarque(models.Model):
 
             # Formatear el folio como planta_fechaactual_consecutivo
             fecha_actual = now().strftime('%Y%m%d')
-            self.folio = f"{self.planta}_{fecha_actual}_{new_consecutivo:04d}"
+            self.folio = f"{self.planta}_{fecha_actual}_{new_consecutivo:06d}"
 
         super().save(*args, **kwargs)
 
@@ -239,6 +259,7 @@ class ItemQR(models.Model):
 
 
 class DetalleEmbarque(models.Model):
+    #header_id = models.IntegerField()
     folio = models.CharField(max_length=60, null=True, blank=True) # folio encabezado
     cantidad = models.IntegerField()
     comentarios = models.TextField(null=True, blank=True)
@@ -308,5 +329,8 @@ class InformacionDocumentos(models.Model):
     updated_by = models.CharField(max_length=60, null=True)
     confirmado = models.BooleanField(default=False)
     placas = models.CharField(max_length=60, null=True, blank=True)
+    fraccion = models.CharField(max_length=60, null=True, blank=True)
+    pitex = models.CharField(max_length=60, null=True, blank=True)
+
 
 

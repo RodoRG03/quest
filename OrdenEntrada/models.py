@@ -87,6 +87,7 @@ def adjunto_orden_entrada(instance, filename):
     tipo_file = instance.tipo.motivo
     return os.path.join('OrdenEntradas', Folio, tipo_file, filename)
 
+
 class ArchivoOrden(models.Model):
     folio = models.CharField(max_length=25, blank=True, null=True)
     archivo = models.FileField(upload_to=adjunto_orden_entrada)

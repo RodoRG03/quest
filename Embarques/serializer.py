@@ -77,6 +77,7 @@ class FacturacionEmpaqueSerializer(serializers.ModelSerializer):
 
 class EstandarPackSerializer(serializers.ModelSerializer):
     Empaque_Descripcion = serializers.CharField(source='TipoEmp.Descripcion', read_only=True)
+    #Empaque_Descripcion = serializers.CharField(source='TipoEmp.Descripcion', read_only=True)
     class Meta:
         model = EstandarPack
         fields = '__all__'
@@ -108,6 +109,8 @@ class DocumentoSerializer(serializers.ModelSerializer):
 
 class CertificadoOrigenSerializer(serializers.ModelSerializer):
     documentos = serializers.SerializerMethodField()
+    documentos1 = serializers.SerializerMethodField()
+    documentos2 = serializers.SerializerMethodField()
 
     class Meta:
         model = CertificadoOrigen
@@ -115,6 +118,12 @@ class CertificadoOrigenSerializer(serializers.ModelSerializer):
 
     def get_documentos(self, obj):
         documentos_activos = obj.documentos.filter(is_active=True)
+    def get_documentos1(self, obj):
+        documentos_activos = obj.documentos.filter(is_active=True, tipo_doc=1)
+        return DocumentoSerializer(documentos_activos, many=True).data
+
+    def get_documentos2(self, obj):
+        documentos_activos = obj.documentos.filter(is_active=True, tipo_doc=2)
         return DocumentoSerializer(documentos_activos, many=True).data
 
 
@@ -166,11 +175,16 @@ class MotivosFotografiaSerializer(serializers.ModelSerializer):
 
 
 class FotografiaSerializer(serializers.ModelSerializer):
+    motivo_nombre = serializers.SerializerMethodField()
 
     class Meta:
         model = Fotografia
         fields = '__all__'
 
+    def get_motivo_nombre(self, instance):
+        if instance.motivo:  # Verificar que existe el motivo relacionado
+            return instance.motivo.motivo  # Acceder al campo 'motivo' del objeto MotivosFotografia
+        return None
 
 
 class InfomarcionDocumentosSerializer(serializers.ModelSerializer):

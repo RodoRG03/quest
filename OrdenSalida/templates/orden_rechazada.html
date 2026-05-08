@@ -97,13 +97,15 @@
 
   <script>
     // Realizar una solicitud GET para obtener los detalles del flujo
-    fetch('https://salidamaterial.questum.com:8070/flujo/ordenes-detalle-flujo/' + {{id_detalle_flujo}} + '/')
+    //fetch('https://salidamaterial.questum.com:8070/flujo/ordenes-detalle-flujo/' + {{id_detalle_flujo}} + '/')
+    fetch('https://198.19.82.227/flujo/ordenes-detalle-flujo/' + {{id_detalle_flujo}} + '/')
     .then(response => response.json())
     .then(data => {
       // Verificar si el campo "aprobado" es diferente a 0
       if (data.data.aprobado === 2) {
         // Realizar una solicitud PUT a la API
-        fetch('https://salidamaterial.questum.com:8070/flujo/ordenes-detalle-flujo/' + {{id_detalle_flujo}} + '/', {
+        //fetch('https://salidamaterial.questum.com:8070/flujo/ordenes-detalle-flujo/' + {{id_detalle_flujo}} + '/', {
+        fetch('https://198.19.82.227/flujo/ordenes-detalle-flujo/' + {{id_detalle_flujo}} + '/', {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',

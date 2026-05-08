@@ -36,13 +36,13 @@
             }
         </style>
         <script>
-        async function descargarPDF() {
+        async function descargarPDF(nombreArchivo) {
             const contenido = document.getElementById('contenido');
 
             // Opciones para la generación del PDF
             const opciones = {
                 margin: 0.1,
-                filename: 'reporte.pdf',
+                filename:  nombreArchivo,
                 image: { type: 'jpeg', quality: 0.98 },
                 html2canvas: { scale: 2 },
                 jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
@@ -52,8 +52,8 @@
             await html2pdf().from(contenido).set(opciones).save();
         }
             // URL de la API que devuelve la imagen
-    //const logoUrl = "http://198.19.82.227:8080/OrdenSalida/api/file/?tipo=logo";
-    const logoUrl = "https://test-salidamaterial.questum.net:8070/OrdenSalida/api/file/?tipo=logo";
+    const logoUrl = "http://198.19.180.96:8080/OrdenSalida/api/file/?tipo=logo";
+    //const logoUrl = "https://test-salidamaterial.questum.net:8070/OrdenSalida/api/file/?tipo=logo";
 
     // Función para obtener la imagen desde la API
     async function fetchLogoImage() {
@@ -73,9 +73,8 @@
             console.error("Error al cargar el logo:", error);
         }
     }
-    //const truckUrl = "http://198.19.82.227:8080/Embarques/api/file/?tipo=camion";
-    //const truckUrl = "http://198.19.82.227:8080/Embarques/api/file/?tipo=camion";
-    const truckUrl = "https://test-salidamaterial.questum.net:8070/Embarques/api/file/?tipo=camion";
+    const truckUrl = "http://198.19.180.96:8080/Embarques/api/file/?tipo=camion";
+    //const truckUrl = "https://test-salidamaterial.questum.net:8070/Embarques/api/file/?tipo=camion";
     async function fetchTruck() {
         try {
             const response = await fetch(truckUrl);
@@ -229,7 +228,7 @@
                   <tr>
                     <td style="text-align:center; vertical-align:bottom;font-family: Tahoma; color:black; font-size:9pt; font-weight:bold;">Peso </td>
                     <td style="text-align:center; vertical-align:bottom;font-family: Tahoma; color:black; font-size:9pt; font-weight:bold;">Peso </td>
-                    <td style="">
+                    <td >
                     </td>
                     <td ></td>
                   </tr>
@@ -392,7 +391,7 @@
         </div>
 
         <div class="boton-flotante">
-            <button onclick="descargarPDF()" class="btn btn-success btn-lg">
+            <button onclick="descargarPDF(`CheckList-{{encabezado.0.folio}}.pdf`)" class="btn btn-success btn-lg">
                 <i class="bi bi-cloud-download"></i>
             </button>
         </div>

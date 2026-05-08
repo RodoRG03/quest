@@ -1,28 +1,20 @@
 import os
 import mimetypes
-from datetime import datetime
-from io import BytesIO
+from datetime import datetime, timedelta
 import cx_Oracle
 import requests
 from django.conf import settings
 from django.core.exceptions import ObjectDoesNotExist
-from django.db.models import Q
-from django.http import Http404, FileResponse, HttpResponse
-from django.template.loader import render_to_string
-from django.utils.html import strip_tags
+from django.db.models import Q, OuterRef, Subquery
+from django.http import Http404, StreamingHttpResponse, FileResponse, HttpResponse
 from odbc import progError
-from reportlab.lib import colors
-from reportlab.lib.enums import TA_CENTER
-from reportlab.lib.pagesizes import letter
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
 from rest_framework import status
 from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from OrdenSalida.models import EncabezadoOrdenSalida, Transportista, Sello, EstatusOrdenSalida, Log_Orden
 from OrdenSalida.views import send_mail_with_attachments
-from usuario.models import Planta, CustomUser1
+from usuario.models import Planta, CustomUser1, PlantasUsuario
 from .models import Embarques, TransportistaEmbarques, TamanoUnidades, Empaque, Incoterm, DocumentosClientes, \
     ClienteContenedores, FacturacionEmpaque, EstandarPack, Proveedor, Clientes, Procesos, CertificadoOrigen, Documento, \
     EncabezadoEmbarque, ItemQR, DetalleEmbarque, EstatusEmbarques, InformacionDocumentos, Fotografia, MotivosFotografia, \
@@ -35,6 +27,16 @@ from .serializer import EmbarqueSerializer, TransportistaSerializer, TamanoUnida
     InfomarcionDocumentosSerializer, FotografiaSerializer, MotivosFotografiaSerializer, CatalogoLeyendaSerializer
 from django.http import JsonResponse
 import logging
+from django.utils import timezone as timezone2
+from zoneinfo import ZoneInfo
+import openpyxl
+from openpyxl.cell import MergedCell
+from openpyxl.styles import Font, Alignment, PatternFill
+from openpyxl.styles import Border, Side
+from datetime import datetime, timedelta
+from django.utils.timezone import make_aware
+from django.template.loader import render_to_string
+from django.utils.html import strip_tags
 
 # Configuración de la conexión
 DATABASE_CONFIG = {
@@ -258,7 +260,7 @@ def layout_insert_query(embarque):
 
                 shipment_number = encabezado_embarque.folio
                 customer_po = encabezado_embarque.ordenC
-                num_release = int(encabezado_embarque.num_realese)
+                num_release = int(encabezado_embarque.num_realese) if encabezado_embarque.num_realese is not None else None
 
                 detalles_encabezado = DetalleEmbarque.objects.filter(folio=encabezado_embarque.folio)
 
@@ -307,13 +309,15 @@ def layout_insert_query(embarque):
 # get items empaque
 def get_items_empaque(request):
     warehouse = request.GET.get('warehouse')
+    order_number = request.GET.get('order_number')
 
     if not warehouse:
-        return JsonResponse({'estatus': 'error', 'message': 'El parámetro warehouse es obligatorio'}, status=400)
+        return JsonResponse({'estatus': 'error', 'message': 'El parámetro warehouse es obligatorio.'}, status=400)
 
     # Crear el DSN con el SID correcto (en este caso, EBSP)
     dsn = cx_Oracle.makedsn(DATABASE_CONFIG['host'], DATABASE_CONFIG['port'], sid=DATABASE_CONFIG['sid'])
     connection = None
+
     try:
         # Conectar a la base de datos
         connection = cx_Oracle.connect(user=DATABASE_CONFIG['username'], password=DATABASE_CONFIG['password'], dsn=dsn)
@@ -323,12 +327,21 @@ def get_items_empaque(request):
 
         # Consulta para verificar si la orden de compra existe
         #query = "SELECT COUNT(*) FROM XXGQ.XXGQ_PO_LINES_V WHERE ORDER_NUMBER = :order_number"
-        query = """
-                    select *  from APPS.XXGQ_INV_EMB_EMPAQUES_SERVICIOS where categoria = 'ENVASES Y EMPAQUES' and warehouse = :warehouse
-                """
 
-        cursor.execute(query, [warehouse])
 
+        # Agrega condición si llega el parámetro order_number
+        if order_number:
+            query = """
+                        select WAREHOUSE, CATEGORIA, ITEM, ITEM_DESCRIPTION, ON_HAND, AVAILABILITY, LOCATOR, COSTO, PRECIO, LARGO, ANCHO, ALTURA, PESO, UNIDAD_PESO, UNIDAD_DIMENSIONES, STATUS_FLAG, STATUS_DESCRIPTION, ORDER_NUMBER, NAME from APPS.XXGQ_INV_EMB_EMPAQUES_SERVICIOS where categoria = 'ENVASES Y EMPAQUES' and warehouse = :warehouse and ORDER_NUMBER = :order_number
+                    """
+            cursor.execute(query, [warehouse, order_number])
+        else :
+            query = """
+                        select distinct item, item_description  from APPS.XXGQ_INV_EMB_EMPAQUES_SERVICIOS where categoria = 'ENVASES Y EMPAQUES' and warehouse = :warehouse
+                    """
+            cursor.execute(query, [warehouse])
+
+        #cursor.execute(query, [warehouse,order_number])
         # Obtener el resultado
         result = cursor.fetchall()
         columns = [col[0] for col in cursor.description]  # Nombres de columnas
@@ -339,7 +352,7 @@ def get_items_empaque(request):
         #disponibilidad = data[0].get('AVAILABILITY')
 
         if data.__len__() == 0:
-            return JsonResponse({'data': data, 'status': 405, 'message': f'No se encontro información.'})
+            return JsonResponse({'data': data, 'status': 405, 'message': f'No se encontro información con el No. pedido {order_number}.'})
 
         # Retornar los datos en formato JSON
         return JsonResponse({'message': 'success', 'data': data,'status': 200 }, safe=False)
@@ -354,10 +367,12 @@ def get_items_empaque(request):
 
 def get_items_servicio(request):
     warehouse = request.GET.get('warehouse')
+    order_number = request.GET.get('order_number')
 
     if not warehouse:
         return JsonResponse({'estatus': 'error', 'message': 'El parámetro warehouse es obligatorio'}, status=400)
-
+    if not order_number:
+        return JsonResponse({'estatus': 'error', 'message': 'El parámetro order_number es obligatorio.'}, status=400)
     # Crear el DSN con el SID correcto (en este caso, EBSP)
     dsn = cx_Oracle.makedsn(DATABASE_CONFIG['host'], DATABASE_CONFIG['port'], sid=DATABASE_CONFIG['sid'])
     connection = None
@@ -371,10 +386,10 @@ def get_items_servicio(request):
         # Consulta para verificar si la orden de compra existe
         #query = "SELECT COUNT(*) FROM XXGQ.XXGQ_PO_LINES_V WHERE ORDER_NUMBER = :order_number"
         query = """
-                    select * from APPS.XXGQ_INV_EMB_EMPAQUES_SERVICIOS where categoria = 'SERVICIOS' and warehouse = :warehouse
+                    select * from APPS.XXGQ_INV_EMB_EMPAQUES_SERVICIOS where categoria = 'SERVICIOS' and warehouse = :warehouse and ORDER_NUMBER = :order_number
                 """
 
-        cursor.execute(query, [warehouse])
+        cursor.execute(query, [warehouse,order_number])
 
         # Obtener el resultado
         result = cursor.fetchall()
@@ -386,7 +401,7 @@ def get_items_servicio(request):
         #disponibilidad = data[0].get('AVAILABILITY')
 
         if data.__len__() == 0:
-            return JsonResponse({'data': data, 'status': 405, 'message': f'No se encontro información.'})
+            return JsonResponse({'data': data, 'status': 405, 'message': f'No se encontro información con el No. pedido {order_number}.'})
 
         # Retornar los datos en formato JSON
         return JsonResponse({'message': 'success', 'data': data,'status': 200 }, safe=False)
@@ -409,6 +424,7 @@ def availability_query_items(request):
     folio = request.GET.get('folio')
     bandera = request.GET.get('bandera')
     customer_number = request.GET.get('customer_number')
+    order_number = request.GET.get('order_number')
 
     if not item:
         return JsonResponse({'estatus': 'error', 'message': 'El parámetro item es obligatorio'}, status=400)
@@ -416,6 +432,8 @@ def availability_query_items(request):
         return JsonResponse({'estatus': 'error', 'message': 'El parámetro warehouse es obligatorio'}, status=400)
     if not quantity:
         return JsonResponse({'estatus': 'error', 'message': 'El parámetro quantity es obligatorio'}, status=400)
+    if not order_number:
+        return JsonResponse({'estatus': 'error', 'message': 'El parámetro order_number es obligatorio.'}, status=400)
 
     # Crear el DSN con el SID correcto (en este caso, EBSP)
     dsn = cx_Oracle.makedsn(DATABASE_CONFIG['host'], DATABASE_CONFIG['port'], sid=DATABASE_CONFIG['sid'])
@@ -428,10 +446,10 @@ def availability_query_items(request):
         cursor = connection.cursor()
 
         query = """
-                    select * from APPS.XXGQ_INV_EMB_EMPAQUES_SERVICIOS WHERE item = :item AND warehouse = :warehouse
+                    select * from APPS.XXGQ_INV_EMB_EMPAQUES_SERVICIOS WHERE item = :item AND warehouse = :warehouse AND order_number = :order_number
                 """
 
-        cursor.execute(query, [item, warehouse])
+        cursor.execute(query, [item, warehouse, order_number])
 
         # Obtener el resultado
         result = cursor.fetchall()
@@ -441,7 +459,7 @@ def availability_query_items(request):
         data = [dict(zip(columns, row)) for row in result]
 
         if data.__len__() == 0:
-            return JsonResponse({'data': data, 'status': 405, 'message': f'No se encontro información del item {item}.'})
+            return JsonResponse({'data': data, 'status': 405, 'message': f'No se encontro información del item {item} con el No. pedido {order_number}.'})
 
         if data[0].get('STATUS_FLAG') == 'E':
             return JsonResponse(
@@ -608,8 +626,18 @@ class TransportistaList(APIView):
     def get(self, request):
         try:
             operating = request.query_params.get('Operating_Unit')
+            nomina = request.query_params.get('nomina')
+
+            if not CustomUser1.objects.filter(NoNomina=nomina, is_active=True).exists():
+                return Responses.error(data={'msg': 'La nomina ingresada no existe'}, status=405)
+
+            # usuario = CustomUser1.objects.get(NoNomina=nomina, is_active=True)
+            plantas_usuario_id = list(PlantasUsuario.objects.filter(NoNomina=nomina, is_active=True).values_list('ClavePlanta_id', flat=True))
+
+            plantas_clave = list(Planta.objects.filter(id__in=plantas_usuario_id).values_list('ClavePlanta', flat=True))
 
             transportista = TransportistaEmbarques.objects.filter(is_active=True).order_by('id')
+
             if operating:
                 transportista = transportista.filter(Operating_Unit=operating)
 
@@ -1300,7 +1328,7 @@ class EstandarPackAPIView(APIView):
     def post(self, request):
         try:
             if 'Customer_Number' not in request.data:
-                return Responses.error(data={'message': 'El campo planta_nombre es requerido.'})
+                return Responses.error(data={'message': 'El campo Customer_Number es requerido.'})
             if 'Cliente' not in request.data:
                 return Responses.error(data={'message': 'El campo Clientes es requerido.'})
 
@@ -1320,9 +1348,19 @@ class EstandarPackAPIView(APIView):
 
             # item y customer campos unicos
             # Validar si ya existe un registro con el mismo Customer_Number e ItemM1
-            if EstandarPack.objects.filter(Customer_Number=Customer_Number, ItemM1=ItemM1, Operating_Unit=Operating_Unit).exists():
-                return Responses.error(data={'msg': f'El Item {ItemM1} ya está registrado para el cliente {Customer_Number} '
-                                                    f'en la planta {planta_nombre}.'}, status=405)
+            if EstandarPack.objects.filter(
+                    Customer_Number=Customer_Number,
+                    ItemM1=ItemM1,
+                    itemEmp=itemEmp,
+                    Operating_Unit=Operating_Unit
+            ).exists():
+                return Responses.error(
+                    data={
+                        'msg': f'No es posible registrar el empaque {itemEmp} porque ya existe para el ítem {ItemM1} y '
+                               f'cliente {Customer_Number} en la planta {planta_nombre}.'
+                    },
+                    status=405
+                )
 
             # if not Empaque.objects.filter(id=TipoEmp).exists():
             #     return Responses.error(data={'msg': 'El Tipo de Empaque proporcionado no existe.'})
@@ -1391,11 +1429,19 @@ class EstandarPackDetailAPIView(APIView):
             # if not Empaque.objects.filter(id=TipoEmp).exists():
             #     return Responses.error(data={'message': 'El Tipo de Empaque proporcionado no existe.'})
 
-            if EstandarPack.objects.filter(Customer_Number=Customer_Number, ItemM1=ItemM1,
-                                           Operating_Unit=Operating_Unit).exclude(id=pk).exists():
+            if EstandarPack.objects.filter(
+                    Customer_Number=Customer_Number,
+                    ItemM1=ItemM1,
+                    itemEmp=itemEmp,
+                    Operating_Unit=Operating_Unit
+            ).exists():
                 return Responses.error(
-                    data={'msg': f'El Item {ItemM1} ya está registrado para el cliente {Customer_Number} '
-                                 f'en la planta {planta_nombre}.'}, status=405)
+                    data={
+                        'msg': f'No es posible registrar el empaque {itemEmp} porque ya existe para el Ítem {ItemM1} y '
+                               f'No. cliente {Customer_Number} en la Planta {planta_nombre}.'
+                    },
+                    status=405
+                )
 
             estandar.Customer_Number = Customer_Number
             estandar.Cliente = Cliente
@@ -1448,12 +1494,23 @@ class ProveedorAPIView(APIView):
         else:
             customer_number = request.query_params.get('customer_number')
             org_code = request.query_params.get('wh') # whare house
+            proceso = request.query_params.get('proceso')
+
             proveedores = Proveedor.objects.filter(is_active=True).order_by('id')
 
-            if org_code:
-                proveedores = proveedores.filter(Operating_Unit=org_code)
-            if customer_number:
-                proveedores = proveedores.filter(Customer_number=customer_number)
+            if org_code and customer_number and proceso:
+
+                proveedores = proveedores.filter(
+                clientes__Operating_Unit=org_code,
+                clientes__Customer_number=customer_number,
+                clientes__procesos__Items__icontains=proceso,
+                clientes__is_active=True,
+                clientes__procesos__is_active=True
+                ).first()
+                #item = proveedores.filter(clientes__procesos__Items__icontains=proceso,)
+
+                serializer = ProveedorSerializer(proveedores)
+                return Responses.success(data=serializer.data)
 
             serializer = ProveedorSerializer(proveedores, many=True)
             return Responses.success(data=serializer.data)
@@ -1514,10 +1571,19 @@ class ClientesAPIView(APIView):
             return Responses.success(data=serializer.data)
         else:
             idProv = request.query_params.get('idProv')
+            org_code = request.query_params.get('org_code')
+            customer_number = request.query_params.get('customer_number')
+
             clientes = Clientes.objects.filter(is_active=True).order_by('id')
 
             if idProv is not None:
                 clientes = clientes.filter(idProv=idProv)
+            if org_code is not None:
+                clientes = clientes.filter(Operating_Unit=org_code)
+            if customer_number is not None:
+                clientes = clientes.filter(Customer_number=customer_number)
+
+
             serializer = ClientesSerializer(clientes, many=True)
             return Responses.success(data=serializer.data)
 
@@ -1566,9 +1632,12 @@ class ProcesosAPIView(APIView):
     def get(self, request):
         procesos = Procesos.objects.filter(is_active=True).order_by('id')
         idCliente = request.query_params.get('idCliente')
+        item = request.query_params.get('item')
 
         if idCliente is not None:
             procesos = procesos.filter(idCliente=idCliente)
+        if item is not None:
+            procesos = procesos.filter(Items__icontains=item)
 
         serializer = ProcesosSerializer(procesos, many=True)
         return Responses.success(data=serializer.data, status=200)
@@ -1647,7 +1716,7 @@ class ProcesosDetailAPIView(APIView):
         estandar.save()
         return Response({"message": "Registro eliminado"}, status=204)
 
-
+#@method_decorator(csrf_exempt, name='dispatch')
 class CertificadoOrigenAPIView(APIView):
 
     def get(self, request):
@@ -1672,6 +1741,7 @@ class CertificadoOrigenAPIView(APIView):
             fecha_creacion = request.data.get('Fecha_Creacion')
             cliente = request.data.get('Clientes')
             documentos2 = request.FILES.getlist('Documentos')
+
 
             # Validar campos requeridos
             if not all([operating_unit, planta_nombre, customer_number, fecha_vencimiento]):
@@ -1791,28 +1861,39 @@ class DocumentosPorClienteAPIView(APIView):
 
     def post(self, request):
         try:
-            documentos2 = request.FILES.getlist('Documentos')
-            id = request.data.get('id') # encabezado
+            # Obtener todos los archivos y tipos desde el request
+            archivos = request.FILES
+            datos = request.POST
 
-            # Asociar documentos al certificado
+            id_certificado = datos.get("id")
             documentos_creados = []
-            for archivo in documentos2:
+
+            index = 0
+            while True:
+                archivo_key = f'Documentos[{index}][archivo]'
+                tipo_key = f'Documentos[{index}][tipo]'
+
+                if archivo_key not in archivos:
+                    break  # No hay más archivos
+
+                archivo = archivos.get(archivo_key)
+                tipo = datos.get(tipo_key)
+
                 doc = Documento.objects.create(
-                    certificado_id=id,
+                    certificado_id=id_certificado,
                     documento=archivo,
+                    tipo_doc=tipo  # Si tienes un campo "tipo" en el modelo
                 )
                 documentos_creados.append(doc)
+                index += 1
 
-            # Serializar y devolver la respuesta
-            #certificado_serializer = CertificadoOrigenSerializer(certificado)
             documentos_serializer = DocumentoSerializer(documentos_creados, many=True)
             return Responses.success(data={
-                #'certificado': certificado_serializer.data,
                 'documentos': documentos_serializer.data,
             }, status=status.HTTP_201_CREATED)
         except Exception as e:
             return Responses.success(data={'message': f'Error interno del servidor: {str(e)}'},
-                            status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+                                     status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
     def delete(self, request):
         id = request.data.get('id')
@@ -1964,15 +2045,62 @@ class EncabezadoEmbarqueAPIView(APIView):
 
     def get(self, request):
         try:
-            folio = request.query_params.get('folio', '').strip()
+            folio = request.query_params.get('folio')
             estatus = request.query_params.get('estatus')
-            encabezado = EncabezadoEmbarque.objects.filter(is_active=True).order_by('-fecha_creacion')
+            wh = request.query_params.get('wh')
+            customer_number = request.query_params.get('customer_number')
+            fecha_inicio_str = request.query_params.get('fecha_inicio')
+            fecha_fin_str = request.query_params.get('fecha_fin')
+
+            nomina = request.query_params.get('nomina')
+
+            if not CustomUser1.objects.filter(NoNomina=nomina, is_active=True).exists():
+                return Responses.error(data={'msg': 'La nomina ingresada no existe'}, status=405)
+
+            #usuario = CustomUser1.objects.get(NoNomina=nomina, is_active=True)
+            plantas_usuario_id = list(PlantasUsuario.objects.filter(NoNomina=nomina, is_active=True).values_list('ClavePlanta_id', flat=True))
+
+            plantas_clave = list(Planta.objects.filter(id__in=plantas_usuario_id).values_list('ClavePlanta', flat=True))
+
+            if fecha_inicio_str and fecha_fin_str:
+                try:
+                    fechai = datetime.strptime(fecha_inicio_str, '%Y-%m-%d %H:%M:%S')
+                    fechaf = datetime.strptime(fecha_fin_str, '%Y-%m-%d %H:%M:%S')
+
+                    fecha_inicio = fechai.strftime('%Y-%m-%d')
+                    fecha_fin = fechaf.strftime('%Y-%m-%d')
+
+                    # Convertir las fechas a objetos datetime
+                    fecha_inicio = datetime.strptime(fecha_inicio, '%Y-%m-%d')
+                    fecha_fin = datetime.strptime(fecha_fin, '%Y-%m-%d') + timedelta(days=1) - timedelta(
+                        seconds=1)
+
+                    # Hacer las fechas conscientes de la zona horaria si es necesario (por ejemplo, UTC)
+                    fecha_inicio = make_aware(fecha_inicio)
+                    fecha_fin = make_aware(fecha_fin)
+                except ValueError:
+                    return Responses.error(message='Formato de fecha inválido. Use YYYY-MM-DD.', status=400)
+            else:
+                # Si las fechas no están presentes, no incluir filtro de fechas
+                fecha_inicio = None
+                fecha_fin = None
+
+            encabezado = EncabezadoEmbarque.objects.filter(is_active=True, planta__in=plantas_clave).order_by('-fecha_creacion')
+
+            if fecha_inicio and fecha_fin:
+                encabezado = encabezado.filter(fecha_creacion__range=[fecha_inicio, fecha_fin])
 
             if folio is not None and folio != '':
                 encabezado = encabezado.filter(folio=folio)
 
             if estatus is not None:
-                encabezado = encabezado.filter(estatus=estatus)
+                encabezado = encabezado.filter(estatus_id=estatus)
+
+            if wh is not None:
+                encabezado = encabezado.filter(warehouse=wh)
+
+            if customer_number is not None:
+                encabezado = encabezado.filter(customer_number=customer_number)
 
             serializer = EncabezadoEmbarqueSerializer(encabezado, many=True)
             return Responses.success(data=serializer.data)
@@ -2076,6 +2204,36 @@ class EncabezadoEmbarqueDetailView(APIView):
             return Response({'message': 'Error en el servicio', 'details': str(e)}, status=500)
 
 
+class CancelarEmbarqueView(APIView):
+
+    def get_object(self, folio):
+        # Cambia el nombre del parámetro pk a folio
+        try:
+            # Buscar el registro de embarque por su folio en lugar de la pk
+            return EncabezadoEmbarque.objects.get(folio=folio)
+        except EncabezadoEmbarque.DoesNotExist:
+            raise Http404
+
+    def put(self, request, folio):
+        try:
+            embarque = self.get_object(folio)
+
+            if not embarque:
+                return Response({'message': 'Embarque no encontrado.'}, status=404)
+
+            # Cancelar embarque
+            embarque.estatus_id = 5
+
+            # Guardar los cambios
+            embarque.save()
+
+            # Serializar y devolver la respuesta
+            serializer = EncabezadoEmbarqueSerializer(embarque)
+            return Responses.updated(data=serializer.data, status=200)
+        except Exception as e:
+            print(e)
+            return Response({'message': 'Error en el servicio', 'details': str(e)}, status=500)
+
 class EncabezadoEmbarqueStdpackAPIView(APIView):
 
     def put(self, request, folio):
@@ -2149,7 +2307,7 @@ class ItemQRAPIView(APIView):
             cantidad = request.data.get('cantidad')
             fecha = request.data.get('fecha')
 
-            # Crear un nuevo registro
+            # CREACIÓN NORMAL
             itemqr = ItemQR.objects.create(
                 folio=folio,
                 folio_qr=folio_qr,
@@ -2160,11 +2318,60 @@ class ItemQRAPIView(APIView):
 
             serializer = ItemQRSerializer(itemqr)
             return Responses.success(data=serializer.data)
+
         except Exception as e:
             print(e)
-            return Responses.error(data={'msg': 'Error en el servicio', 'ex': str(e)})
+            return Responses.error(
+                data={'msg': 'Error en el servicio', 'ex': str(e)},
+                status=500
+            )
 
+    def delete(self, request):
+        try:
+            folio = request.query_params.get('folio')
+            folio_qr = request.query_params.get('folio_qr')
+            parte = request.query_params.get('parte')
 
+            # Validar que al menos uno venga
+            if not any([folio, folio_qr, parte]):
+                return Responses.error(
+                    data={'msg': 'Debe enviar al menos un parámetro (folio, folio_qr o parte)'},
+                    status=400
+                )
+
+            filters = {}
+
+            if folio:
+                filters['folio'] = folio.strip()
+            if folio_qr:
+                filters['folio_qr'] = folio_qr.strip()
+            if parte:
+                filters['parte'] = parte.strip()
+
+            # 🔥 IMPORTANTE: primero filtras por coincidencia, luego excluyes los ya desactivados
+            items = ItemQR.objects.filter(**filters, is_active=True)
+
+            if not items.exists():
+                return Responses.error(
+                    data={'msg': 'No hay registros activos que coincidan para desactivar'},
+                    status=404
+                )
+
+            count = items.count()
+
+            # Solo desactiva los activos que coinciden
+            items.update(is_active=False)
+
+            return Responses.success(
+                data={'msg': f'{count} registros desactivados correctamente'}
+            )
+
+        except Exception as e:
+            print(e)
+            return Responses.error(
+                data={'msg': 'Error en el servicio', 'ex': str(e)},
+                status=500
+            )
 class ItemQRDetailAPIView(APIView):
     # Métodos para un registro específico
     def get_object(self, pk):
@@ -2435,6 +2642,27 @@ class FotografiaDetailAPIView(APIView):
             return Responses.error(data={'message': f'Error interno del servidor: {str(e)}'}, status=500)
 
 
+# archivos vigilancia
+class FileVigilanciaListAPIView(APIView):
+
+    def get(self, request):
+        try:
+            # folio
+            folio = request.query_params.get('folio')
+            # motivos
+            motivos_list = MotivosFotografia.objects.filter(submodulo='Vigilancia', is_active=True).values_list('id', flat=True)
+
+            # submodulo igual vigilancia
+            adjunto = Fotografia.objects.filter(is_active=True, motivo_id__in=motivos_list, folio=folio).order_by('id')
+
+            serializer = FotografiaSerializer(adjunto, many=True)
+            return Responses.success(data=serializer.data)
+        except Exception as e:
+            print(e)
+            return Responses.error('Data', {'msg': 'Error en el servicio', 'ex': e.__str__()})
+
+
+
 class InformacionDocumentosListAPIView(APIView):
 
     def get(self, request):
@@ -2467,6 +2695,8 @@ class InformacionDocumentosListAPIView(APIView):
             separadores = request.data.get('separadores')
             tarima = request.data.get('tarima')
             placas = request.data.get('placas')
+            fraccion = request.data.get('fraccion')
+            pitex = request.data.get('pitex')
 
             if InformacionDocumentos.objects.filter(embarque=embarque).exists():
                 return Responses.error(data={'msg': 'El folio ingresado ya se encuentra registrado.'}, status=405)
@@ -2484,7 +2714,9 @@ class InformacionDocumentosListAPIView(APIView):
                                             std=std,
                                             separadores=separadores,
                                             tarima=tarima,
-                                            placas=placas
+                                            placas=placas,
+                                            fraccion=fraccion,
+                                            pitex=pitex
             )
 
             serializer = InfomarcionDocumentosSerializer(informacion)
@@ -2523,6 +2755,8 @@ class InformacionDocumentosDetailAPIView(APIView):
             info.tarima = request.data.get('tarima', info.tarima)
             info.confirmado = request.data.get('confirmado', info.confirmado)
             info.placas = request.data.get('placas', info.placas)
+            info.fraccion = request.data.get('fraccion', info.fraccion)
+            info.pitex = request.data.get('pitex', info.pitex)
 
             info.save()
 
@@ -2531,7 +2765,6 @@ class InformacionDocumentosDetailAPIView(APIView):
         except Exception as e:
             # Manejo de errores generales
             return Responses.error(data={'message': f'Error interno del servidor: {str(e)}'}, status=500)
-
 
 
 class ListFilesFacturaXMLAPIView(APIView):
@@ -2562,30 +2795,6 @@ class ListFilesFacturaXMLAPIView(APIView):
             return Responses.success(data={"archivos": archivos}, status=status.HTTP_200_OK)
         except Exception as e:
             return Responses.error(data={"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-
-# Cambio de estatus por embarque global  Pendiente de revisar (detonar correo)
-class UpdateEstatusEmbarquesAPIView(APIView):
-
-    def put(self, request):
-        try:
-            folio = request.data.get('folio')
-            estatus = request.data.get('estatus')
-
-            if not EncabezadoEmbarque.objects.filter(folio=folio).exists():
-                return Responses.error(data={'msg': 'El folio ingresado no existe.'}, status=405)
-
-            encabezado_embarque = EncabezadoEmbarque.objects.get(folio=folio)
-
-            # estatus = EstatusEmbarques.objects.get(id=3)
-            encabezado_embarque.estatus_id = estatus
-
-            encabezado_embarque.save()
-
-            serializer = EncabezadoEmbarqueSerializer(encabezado_embarque)
-            return Responses.updated(data=serializer.data)
-        except Exception as e:
-            return Responses.error(data={'message': f'Error interno del servidor: {str(e)}'}, status=500)
 
 
 class NotificacionEmbarque(APIView):
@@ -2660,7 +2869,114 @@ class NotificacionEmbarque(APIView):
 
             return Responses.success()
         except Exception as e:
-            return Responses.error(data={f"Error en el servicio: {str(e)}"}, status=500)
+            return Responses.error(data={f"Error en el servicio email: {str(e)}"}, status=500)
+
+
+def enviar_notificacion_embarque(folio):
+    try:
+
+        if not EncabezadoEmbarque.objects.filter(folio=folio, is_active=True).exists():
+            return {'status': 'error', 'message': 'El folio ingresado no existe.', 'code': 405}
+
+        get_encabezado = EncabezadoEmbarque.objects.get(folio=folio, is_active=True)
+        get_detalle = DetalleEmbarque.objects.filter(folio=folio, is_active=True)
+        get_info_transporte = InformacionDocumentos.objects.get(embarque=folio)
+
+        usuario_planta = list(PlantasUsuario.objects.filter( id_perfil__in=(7, 24), is_active=True, ClavePlanta__ClavePlanta=get_encabezado.planta ).values_list('NoNomina', flat=True))
+
+        # Buscar  perfiles Embarques y Coordinador de Embarques
+        usuarios_list = list(CustomUser1.objects.filter(NoNomina__in=usuario_planta).values_list('email', flat=True))
+
+        encabezado_data = {
+            'folio': get_encabezado.folio,
+            'estatus': get_encabezado.estatus.nombre,
+            'billTo': get_encabezado.billTo,
+            'customer': get_encabezado.customer,
+            'exportacion': get_encabezado.exportacion,
+            'incoterm': get_encabezado.incoterm,
+            'ordenC': get_encabezado.ordenC,
+            'pedido': get_encabezado.pedido,
+            'planta': get_encabezado.planta,
+            'sales_rep': get_encabezado.sales_rep,
+            'shipTo': get_encabezado.shipTo,
+            'tipo_pedido': get_encabezado.tipo_pedido,
+            'warehouse': get_encabezado.warehouse,
+            'fecha_creacion': get_encabezado.fecha_creacion,
+            'sello': get_encabezado.sello,
+            'transporte': get_encabezado.transporte.Transportista,
+            'num_realese': get_encabezado.num_realese,
+            'caja': get_encabezado.caja,
+            'LO_reference': get_encabezado.LO_reference
+        }
+
+        info_transporte_data = {
+            'tipo': get_info_transporte.tipo,
+            'scac': get_info_transporte.scac,
+            'transportista': get_info_transporte.transportista,
+            'transporte': get_info_transporte.transporte,
+            'unidad': get_info_transporte.unidad,
+            'caja': get_info_transporte.caja,
+            'trailer': get_info_transporte.trailer
+        }
+
+        detalles_data = [{'parte': d.parte, 'cantidad': d.cantidad, 'descripcion': d.descripcion} for d in get_detalle]
+        fotos_embarque = Fotografia.objects.filter(folio=folio, is_active=True)
+        archivos_adjuntos = [foto.archivo.path for foto in fotos_embarque if foto.archivo]
+
+        asunto = f'Información del Embarque con Folio - {folio}'
+
+        for usuario in usuarios_list:
+            mensaje_html = render_to_string('notificacion_embarque.html', {
+                'folio': folio,
+                'encabezado_obj': encabezado_data,
+                'detalle_embarque': detalles_data,
+                'info_transporte': info_transporte_data
+            })
+
+            mensaje_texto = strip_tags(mensaje_html)
+
+            send_mail_with_attachments(
+                asunto, mensaje_texto, 'carlosalmaras850@gmail.com',
+                [usuario], html_message=mensaje_html,
+                attachments=archivos_adjuntos
+            )
+
+        return {'status': 'success'}
+    except Exception as e:
+        return {'status': 'error', 'message': str(e), 'code': 500}
+
+
+# Cambio de estatus por embarque global  Pendiente de revisar (detonar correo)
+class UpdateEstatusEmbarquesAPIView(APIView):
+
+    def put(self, request):
+        try:
+            folio = request.data.get('folio')
+            estatus = request.data.get('estatus')
+
+            if not EncabezadoEmbarque.objects.filter(folio=folio).exists():
+                return Responses.error(data={'msg': 'El folio ingresado no existe.'}, status=405)
+
+            encabezado_embarque = EncabezadoEmbarque.objects.get(folio=folio)
+
+            # estatus = EstatusEmbarques.objects.get(id=3)
+            encabezado_embarque.estatus_id = estatus
+            encabezado_embarque.save()
+
+            if encabezado_embarque.estatus_id == 3:
+
+                # enviar correo
+                notificacion_resultado = enviar_notificacion_embarque(folio)
+
+                if notificacion_resultado.get('status') == 'error':
+                    return Responses.error(data={'msg': notificacion_resultado.get('message')},
+                                           status=notificacion_resultado.get('code', 500))
+
+            serializer = EncabezadoEmbarqueSerializer(encabezado_embarque)
+            return Responses.updated(data=serializer.data)
+        except Exception as e:
+            return Responses.error(data={'message': f'Error interno del servidor: {str(e)}'}, status=500)
+
 
 #Reportes Embarques Agregar Métodos
 
@@ -2683,6 +2999,7 @@ class FileView(APIView):
 
 
 class GenerarReporteAPIView(APIView):
+
     def get(self, request, folio):
         try:
             if not EncabezadoEmbarque.objects.filter(folio=folio, is_active=True).exists():
@@ -2702,15 +3019,63 @@ class GenerarReporteAPIView(APIView):
             return Response({"error": str(e)}, status=500)
 
 
-def generar_reporte(request, folio, tipo):
-    #url_api_pruebas = 'http://198.19.82.227:8080'
-    url_api_pruebas = 'https://test-salidamaterial.questum.net:8070'
+# Consulta Pedido de Venta
+def get_oracle_data(request):
+    # Obtener el parámetro 'order_number' desde el query param
+    order_number = request.GET.get('folio')
+
+    if not order_number:
+        return JsonResponse({'estatus': 'error', 'message': 'El parámetro folio es obligatorio'}, status=400)
+
+    # Crear el DSN con el SID correcto (en este caso, EBSP)
+    dsn = cx_Oracle.makedsn(DATABASE_CONFIG['host'], DATABASE_CONFIG['port'], sid=DATABASE_CONFIG['sid'])
+    connection = None
+    try:
+        # Conectar a la base de datos
+        connection = cx_Oracle.connect(user=DATABASE_CONFIG['username'], password=DATABASE_CONFIG['password'], dsn=dsn)
+
+        # Crear un cursor y ejecutar la consulta para contar las líneas de la orden
+        cursor = connection.cursor()
+
+        # Consulta para verificar si la orden de compra existe
+        #query = "SELECT COUNT(*) FROM XXGQ.XXGQ_PO_LINES_V WHERE ORDER_NUMBER = :order_number"
+        query = """
+                   select * from APPS.XXGQ_INV_DCTO_EMBARQUE where SHIPPING_NUMBER =  :order_number
+               """
+
+        cursor.execute(query, [order_number])
+
+        # Obtener el resultado
+        result = cursor.fetchall()
+        columns = [col[0] for col in cursor.description]  # Nombres de columnas
+
+        # Formatear los resultados como una lista de diccionarios
+        data = [dict(zip(columns, row)) for row in result]
+
+        if data.__len__() == 0:
+            return JsonResponse({'data': data, 'status': 405, 'message': 'No se encontro el número de pedido de venta.'})
+        # Retornar los datos en formato JSON
+        return JsonResponse({'message': 'success', 'data': data,'status': 200 }, safe=False)
+    except cx_Oracle.DatabaseError as e:
+        error, = e.args
+        return JsonResponse({'estatus': 'error', 'message': error.message})
+    finally:
+        # Cerrar la conexión
+        if connection:
+            connection.close()
+
+
+def generar_reporte(request, folio, tipo, nomina):
+    url_api_pruebas = 'http://198.19.180.96:8080'
+    #url_api_pruebas = 'https://test-salidamaterial.questum.net:8070'
 
     data_encabezado_embarque = {'data': {}} #Encabezado Embarque
     data_items_embarque = {'data':{}} #Items QR
     data_detalle_embarque = {'data': {}} #Detalle Items
     data_transporte_embarque = {'data': {}} #Transportista Embarque
     data_oracle_info = {'data':{}} #Información Oracle
+    data_incoterm_cliente = {'data': {}}
+
     data_oracle = []
     # total items oracle
     total_peso_neto = 0
@@ -2720,9 +3085,14 @@ def generar_reporte(request, folio, tipo):
     cant_tot_piezas = 0
     # LEYENDAS
     leyendas = []
+
+    items_carta_factura = []
+    total_carta_factura = 0
+    fraccion = None
+    descripcion_list_oracle = []
     try:
         # Obtener Encabezado Embarque
-        url = f'{url_api_pruebas}/Embarques/encabezado-embarque/?folio={folio}'
+        url = f'{url_api_pruebas}/Embarques/encabezado-embarque/?folio={folio}&nomina={nomina}'
         response = requests.get(url)
         data_encabezado_embarque = response.json()
 
@@ -2745,11 +3115,18 @@ def generar_reporte(request, folio, tipo):
         url = f'{url_api_pruebas}/Embarques/get-oracle-data/?folio={folio}'
         response = requests.get(url)
         data_oracle_info = response.json()
+        #print(data_oracle_info.get('data', []))
 
         # global var
         org_code = data_encabezado_embarque.get('data')[0].get('warehouse')
         customer_number = data_encabezado_embarque.get('data')[0].get('customer_number')
         bandera = data_encabezado_embarque.get('data')[0].get('bandera')
+        detalle = data_detalle_embarque.get('data', [])
+
+        # get incoterm cliente destino
+        url = f'{url_api_pruebas}/Embarques/incoterms/?wh={org_code}&customer_number={customer_number}'
+        response = requests.get(url)
+        data_incoterm_cliente = response.json()
 
         # get incoterm cliente destino
         url = f'{url_api_pruebas}/Embarques/incoterms/?wh={org_code}&customer_number={customer_number}'
@@ -2763,8 +3140,82 @@ def generar_reporte(request, folio, tipo):
         #CANT TOTAL PIEZAS
         cant_tot_piezas = 0
 
-        detalle = data_detalle_embarque.get('data', [])
         leyendas = []
+
+        item = data_detalle_embarque.get('data', [])[0]
+
+        # Obtener Cliente
+        url = f'{url_api_pruebas}/Embarques/clientes/?org_code={org_code}&customer_number={customer_number}'
+        response = requests.get(url)
+        data_cliente = response.json().get('data', [])
+
+        # datos del proveedor
+        # url = f'{url_api_pruebas}/Embarques/proveedores/?wh={org_code}&customer_number={customer_number}&proceso={item.get("parte")}'
+        # response = requests.get(url)
+        data_prov = {}
+        for item in data_detalle_embarque.get('data', []):
+            proveedor = Proveedor.objects.filter(is_active=True).order_by('id')
+            if proveedor.filter(
+                clientes__Operating_Unit=org_code,
+                clientes__Customer_number=customer_number,
+                clientes__procesos__Items__icontains=item.get('parte'),
+                clientes__is_active=True,
+                clientes__procesos__is_active=True
+            ).exists():
+
+                data_prov = proveedor.filter(
+                    clientes__Operating_Unit=org_code,
+                    clientes__Customer_number=customer_number,
+                    clientes__procesos__Items__icontains=item.get('parte'),
+                    clientes__is_active=True,
+                    clientes__procesos__is_active=True
+                ).first()
+
+
+        consecutivo = 1
+
+        items_agregados = []
+        # total carta factura
+        items_carta_factura = []
+        total_carta_factura = 0
+
+        # Informacion Documentos
+        info_documentos = InformacionDocumentos.objects.filter(embarque=folio)
+
+        if len(info_documentos) > 0:
+            fraccion = info_documentos[0].fraccion
+
+        # items para carta factura
+        for item in detalle:
+            bultos = DetalleEmbarque.objects.filter(folio=data_encabezado_embarque.get('data')[0].get('folio'),
+                                                    is_active=True, bandera='C', parte= item.get('parte')).exclude(tipo='I').count()
+
+            if item.get('tipo') != 'I' and item.get('bandera') != 'F':
+                data_item = {
+                    "consecutivo": consecutivo,
+                    "parte": item.get('parte'),
+                    "cantidad": item.get('cantidad'),
+                    "descripcion": item.get('descripcion'),
+                    "pais": data_encabezado_embarque.get('data')[0].get('pais'),
+                    "um": item.get('um') if item.get('um') is not None else '',
+                    "peso_bruto": round(float(item.get('cantidad')), 2) * round(float(item.get('peso')) , 2) if item.get('peso') != 0 else 0,
+                    "precio": item.get('precio') if item.get('precio') is not None else 0,
+                    "bultos": bultos,
+                    "subtotal": round(float(item.get('cantidad')), 2) * round(float(item.get('precio')) , 2) if item.get('precio') is not None else 0
+                }
+                total_carta_factura += data_item.get('subtotal')
+                # obtener el item repetido y actualizar el peso y cantidad
+                if item.get('parte') in items_agregados:
+                    #total = total + items_carta_factura[ items_agregados.index(item.get('parte')) ]['subtotal']
+
+                    items_carta_factura[ items_agregados.index(item.get('parte')) ]['cantidad'] += data_item.get('cantidad')
+                    items_carta_factura[ items_agregados.index(item.get('parte')) ]['peso_bruto'] += data_item.get('peso_bruto')
+                    items_carta_factura[ items_agregados.index(item.get('parte')) ]['subtotal'] += data_item.get('subtotal')
+
+                if item.get('parte') not in items_agregados:
+                    items_agregados.append(item.get('parte'))
+                    items_carta_factura.append(data_item)
+                    consecutivo += 1
 
         for item in detalle:
             total = 0
@@ -2787,8 +3238,17 @@ def generar_reporte(request, folio, tipo):
 
         # lista de items oracle
         #data_oracle = []
+        # actualizar embarque
+        embarque = EncabezadoEmbarque.objects.get(folio=folio)
+
+        if embarque.factura is None and len(data_oracle_info.get('data', [])) > 0:
+            embarque.factura = data_oracle_info.get('data', [])[0].get('FACTURA')
+            embarque.save()
+
         # Recorrer todos los registros y sumar 'PESO_NETO'
         for registro in data_oracle_info.get('data', []):
+
+            descripcion_list_oracle.append(registro['ITEM_DESCRIPTION'])
 
             # Asegurarse de que 'PESO_NETO' exista en el registro y sea un número
             if 'PESO_NETO' in registro:
@@ -2866,7 +3326,10 @@ def generar_reporte(request, folio, tipo):
             'PESO_NETO': total_peso_neto,
             'Peso_Bruto': (total_peso_neto + total_neto_emp),
             'piezasTot':cant_tot_piezas,
-            'incortem_data': data_incoterm_cliente.get('data', {})[0]
+            'incortem_data': data_incoterm_cliente.get('data', {})[0] if len(data_incoterm_cliente.get('data', {})) > 0 else data_incoterm_cliente.get('data', {}),
+            'data_prov': data_prov,
+            'fraccion': fraccion,
+            'descripciones_list_oracle': descripcion_list_oracle
         })
     elif tipo==4:
         html_content = render_to_string('Checklist.html', {
@@ -2886,6 +3349,8 @@ def generar_reporte(request, folio, tipo):
             'detalle': data_detalle_embarque.get('data', [{}]),
             'transporte': data_transporte_embarque.get('data', [{}]),
             'oracle': data_oracle,
+            'items_carta_factura': items_carta_factura,
+            'total': total_carta_factura
         })
 
 
@@ -2893,41 +3358,674 @@ def generar_reporte(request, folio, tipo):
     return HttpResponse(html_content)
 
 
-# Consulta Pedido de Venta
-def get_oracle_data(request):
-    # Obtener el parámetro 'order_number' desde el query param
-    order_number = request.GET.get('folio')
 
-    if not order_number:
-        return JsonResponse({'estatus': 'error', 'message': 'El parámetro folio es obligatorio'}, status=400)
+def export_transportistas3(request):
+    fecha_inicio = request.GET.get('fecha_inicio')
+    fecha_fin = request.GET.get('fecha_fin')
+    warehouse = request.GET.get('wh')
+    pedido = request.GET.get('pedido')
+    factura = request.GET.get('factura')
+    folio = request.GET.get('folio')
 
-    # Crear el DSN con el SID correcto (en este caso, EBSP)
-    dsn = cx_Oracle.makedsn(DATABASE_CONFIG['host'], DATABASE_CONFIG['port'], sid=DATABASE_CONFIG['sid'])
+    filtros = Q()
+
+    if fecha_inicio and fecha_fin:
+        fecha_inicio = datetime.strptime(fecha_inicio, '%Y-%m-%d')
+        fecha_fin = datetime.strptime(fecha_fin, '%Y-%m-%d')
+        fecha_fin = fecha_fin.replace(hour=23, minute=59, second=59)
+
+        fecha_inicio = timezone2.make_aware(fecha_inicio, timezone=timezone2.utc)
+        fecha_fin = fecha_fin.replace(tzinfo=ZoneInfo('UTC'))
+
+        filtros &= Q(fecha_creacion__range=(fecha_inicio, fecha_fin))
+
+    if warehouse:
+        filtros &= Q(warehouse=warehouse)
+    if pedido:
+        filtros &= Q(pedido=pedido)
+    if factura:
+        filtros &= Q(factura=factura)
+    if folio:
+        filtros &= Q(folio=folio)
+
+    encabezados = EncabezadoEmbarque.objects.filter(filtros, is_active=True)
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Embarques"
+
+    # Título
+    ws.merge_cells('A1:G1')
+    title_cell = ws['A1']
+    title_cell.value = "Reporte de Embarques"
+    title_cell.font = Font(name='Tahoma', size=26, bold=True)
+    title_cell.alignment = Alignment(horizontal="left")
+
+    # Fecha de generación
+    now = datetime.now()
+    ws.merge_cells('H1:L1')
+    fecha_generado_cell = ws['H1']
+    fecha_generado_cell.value = "Generado: " + now.strftime('%Y-%m-%d %I:%M:%S %p')
+    fecha_generado_cell.font = Font(name='Tahoma', size=12, bold=True)
+    fecha_generado_cell.alignment = Alignment(horizontal="right", vertical="center")
+
+    # Encabezados de columna
+    headers = [
+        "Folio Embarque", " Creación", "Factura", "No. Pedido", "No. Cliente", "Cliente", "Orden de Compra", "Ship To", "Bill To", "Nombre del usuario", "Exportación", "Folio Etiqueta",
+        "Item", "Descripción Item", "Cantidad", "Fecha Etiqueta", "Sello", "País Origen", "Observaciones", "Fracción Arancelaria", "Numero Immex", "Tipo de Transporte", "SCAC", "Operador",
+        "Línea Tranporte", "Tamaño Unidad", "No. Caja", "No. Contenedor", "Placas"
+    ]
+    for col_num, header in enumerate(headers, 1):
+        cell = ws.cell(row=2, column=col_num, value=header)
+        cell.font = Font(name='Tahoma', size=12, bold=True, color="FFFFFF")
+        cell.alignment = Alignment(horizontal="center")
+        cell.fill = PatternFill(start_color="D50032", end_color="D50032", fill_type="solid")
+
+    #url_api_pruebas = 'http://198.19.82.227:8080'
+    url_api_pruebas = 'https://test-salidamaterial.questum.net:8070'
+    # Agregar datos a partir de la fila 3
+    row_num = 3
+
+    for encabezado in encabezados:
+        # Obtener datos de Oracle API
+        data_oracle_info = {}
+        try:
+            url = f'{url_api_pruebas}/Embarques/get-oracle-data/?folio={encabezado.folio}'
+            response = requests.get(url)
+            response.raise_for_status()
+            data_oracle_info = response.json()
+        except (requests.RequestException, ValueError):
+            data_oracle_info = {}
+
+        # Obtener objetos de BD
+        try:
+            planta = Planta.objects.get(ClavePlanta=encabezado.planta, is_active=True)
+        except Planta.DoesNotExist:
+            planta = None
+
+        detalles = ItemQR.objects.filter(folio=encabezado.folio, is_active=True)
+
+        try:
+            create_by = CustomUser1.objects.get(NoNomina=encabezado.create_by, is_active=True)
+        except CustomUser1.DoesNotExist:
+            create_by = None
+
+        try:
+            transporte = InformacionDocumentos.objects.get(embarque=encabezado.folio)
+        except InformacionDocumentos.DoesNotExist:
+            transporte = None
+
+        for detalle in detalles:
+            # Normaliza la estructura
+            data_list = data_oracle_info if isinstance(data_oracle_info, list) else []
+
+            # Buscar item
+            dato = next(
+                (
+                    item for item in data_list
+                    if isinstance(item, dict) and item.get("ITEM") == detalle.parte
+                ),
+                {}
+            )
+            # Asegura que sea un dict aunque no haya datos
+
+            row_data = [
+                encabezado.folio,
+                encabezado.fecha_creacion.strftime('%Y-%m-%d %H:%M'),
+                encabezado.factura,
+                encabezado.pedido,
+                encabezado.customer_number,
+                encabezado.customer,
+                encabezado.ordenC,
+                dato.get("RAZON_SOCIAL_SHIP", ""),
+                dato.get("RAZON_SOCIAL_BILL", ""),
+                create_by.name if create_by else "",
+                encabezado.exportacion,
+                detalle.folio_qr,
+                detalle.parte,
+                dato.get("ITEM_DESCRIPTION", ""),
+                detalle.cantidad,
+                detalle.fecha if detalle.fecha else "",
+                encabezado.sello or "",
+                encabezado.pais or "",
+                encabezado.observaciones or "",
+                transporte.fraccion if transporte else "",
+                transporte.pitex if transporte else "",
+                transporte.tipo if transporte else "",
+                transporte.scac if transporte else "",
+                transporte.transportista if transporte else "",
+                transporte.transporte if transporte else "",
+                transporte.unidad if transporte else "",
+                transporte.caja if transporte else "",
+                transporte.trailer if transporte else "",
+                transporte.placas if transporte else "",
+            ]
+
+            # Escribir en el Excel
+            for col_num, value in enumerate(row_data, 1):
+                cell = ws.cell(row=row_num, column=col_num, value=value)
+                cell.font = Font(name='Tahoma', size=10)
+                cell.fill = PatternFill(start_color="E6E6E6", end_color="E6E6E6", fill_type="solid")
+                cell.border = Border(bottom=Side(style='thin', color="000000"))
+
+            row_num += 1
+
+    # Ajuste automático del ancho de columnas
+    for column_cells in ws.columns:
+        valid_cells = [cell for cell in column_cells if not isinstance(cell, MergedCell) and cell.value]
+        if valid_cells:
+            max_length = max(len(str(cell.value)) for cell in valid_cells)
+            adjusted_width = min(max_length + 5, 75)
+            ws.column_dimensions[valid_cells[0].column_letter].width = adjusted_width
+
+            # Activar ajuste de texto en cada celda válida
+            for cell in valid_cells:
+                if cell.row > 2:  # Solo aplicar wrap_text si está después de la fila 2
+                    cell.alignment = Alignment(wrap_text=True)
+
+    fecha_actual = datetime.now().strftime('%Y%m%d_%H%M%S')
+    # Exportar el archivo Excel
+    response = HttpResponse(content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    response['Content-Disposition'] = f'attachment; filename=Reporte_Embarques_{fecha_actual}.xlsx'
+    wb.save(response)
+    return response
+
+
+def export_transportistas(request):
+    fecha_inicio = request.GET.get('fecha_inicio')
+    fecha_fin = request.GET.get('fecha_fin')
+    warehouse = request.GET.get('wh')
+    pedido = request.GET.get('pedido')
+    factura = request.GET.get('factura')
+    folio = request.GET.get('folio')
+
+    filtros = Q()
+
+    if fecha_inicio and fecha_fin:
+        fecha_inicio = datetime.strptime(fecha_inicio, '%Y-%m-%d')
+        fecha_fin = datetime.strptime(fecha_fin, '%Y-%m-%d')
+        fecha_fin = fecha_fin.replace(hour=23, minute=59, second=59)
+
+        fecha_inicio = timezone2.make_aware(fecha_inicio, timezone=timezone2.utc)
+        fecha_fin = fecha_fin.replace(tzinfo=ZoneInfo('UTC'))
+
+        filtros &= Q(fecha_creacion__range=(fecha_inicio, fecha_fin))
+
+    if warehouse:
+        filtros &= Q(warehouse=warehouse)
+    if pedido:
+        filtros &= Q(pedido=pedido)
+    if factura:
+        filtros &= Q(factura=factura)
+    if folio:
+        filtros &= Q(folio=folio)
+
+    encabezados = EncabezadoEmbarque.objects.filter(filtros, is_active=True)
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Embarques"
+
+    # Título
+    ws.merge_cells('A1:G1')
+    title_cell = ws['A1']
+    title_cell.value = "Reporte de Embarques"
+    title_cell.font = Font(name='Tahoma', size=26, bold=True)
+    title_cell.alignment = Alignment(horizontal="left")
+
+    # Fecha de generación
+    now = datetime.now()
+    ws.merge_cells('H1:O1')
+    fecha_generado_cell = ws['H1']
+    fecha_generado_cell.font = Font(name='Tahoma', size=12, bold=True)
+    fecha_generado_cell.value = "Generado: " + now.strftime('%Y-%m-%d %I:%M:%S %p')
+    fecha_generado_cell.alignment = Alignment(horizontal="right", vertical="center")
+
+    # Encabezados de columna
+    headers = [
+        "Folio", "Factura", "Fecha", "Planta", "Nombre del usuario", "No. Pedido","No. Cliente", "Cliente",
+        "Item (PT, Empaque y Servicio)", "Descripción", "Cantidad", "Unidad", "Precio", "Locator", "Subinventario"
+    ]
+    for col_num, header in enumerate(headers, 1):
+        cell = ws.cell(row=2, column=col_num, value=header)
+        cell.font = Font(name='Tahoma', bold=True, color="FFFFFF")
+        cell.alignment = Alignment(horizontal="center")
+        cell.fill = PatternFill(start_color="D50032", end_color="D50032", fill_type="solid")
+
+    # Agregar datos a partir de la fila 2
+    row_num = 3
+    for encabezado in encabezados:
+        planta = Planta.objects.get(ClavePlanta=encabezado.planta)
+        detalles = DetalleEmbarque.objects.filter(folio=encabezado.folio, is_active=True)
+        create_by = CustomUser1.objects.get(NoNomina=encabezado.create_by, is_active=True)
+        for detalle in detalles:
+            row_data = [
+                encabezado.folio,
+                encabezado.factura,
+                encabezado.fecha_creacion.strftime('%Y-%m-%d %H:%M'),
+                planta.Planta,
+                create_by.name,
+                encabezado.pedido,
+                encabezado.customer_number,
+                encabezado.customer,
+                detalle.parte,
+                detalle.descripcion,
+                detalle.cantidad,
+                detalle.um,
+                float(detalle.precio) if detalle.precio else None,
+                detalle.locator,
+                detalle.subinventary,
+            ]
+
+            for col_num, value in enumerate(row_data, 1):
+                cell = ws.cell(row=row_num, column=col_num, value=value)
+                cell.font = Font(name='Tahoma', size=10)
+                cell.fill = PatternFill(start_color="E6E6E6", end_color="E6E6E6", fill_type="solid")
+                cell.border = Border(bottom=Side(style='thin', color="000000"))
+            row_num += 1
+
+    # Ajuste automático del ancho de columnas
+    for column_cells in ws.columns:
+        valid_cells = [cell for cell in column_cells if not isinstance(cell, MergedCell) and cell.value]
+        if valid_cells:
+            max_length = max(len(str(cell.value)) for cell in valid_cells)
+            adjusted_width = min(max_length + 5, 75)
+            ws.column_dimensions[valid_cells[0].column_letter].width = adjusted_width
+
+            # Activar ajuste de texto en cada celda válida
+            for cell in valid_cells:
+                if cell.row > 2:  # Solo aplicar wrap_text si está después de la fila 2
+                    cell.alignment = Alignment(wrap_text=True)
+
+    fecha_actual = datetime.now().strftime('%Y%m%d_%H%M%S')
+    # Exportar el archivo Excel
+    response = HttpResponse(content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    response['Content-Disposition'] = f'attachment; filename=Reporte_Embarques_{fecha_actual}.xlsx'
+    wb.save(response)
+    return response
+
+
+def export_transportistas2(request):
+    fecha_inicio = request.GET.get('fecha_inicio')
+    fecha_fin = request.GET.get('fecha_fin')
+    warehouse = request.GET.get('wh')
+    pedido = request.GET.get('pedido')
+    factura = request.GET.get('factura')
+    folio = request.GET.get('folio')
+
+    filtros = Q()
+
+    if fecha_inicio and fecha_fin:
+        fecha_inicio = datetime.strptime(fecha_inicio, '%Y-%m-%d')
+        fecha_fin = datetime.strptime(fecha_fin, '%Y-%m-%d')
+        fecha_fin = fecha_fin.replace(hour=23, minute=59, second=59)
+
+        fecha_inicio = timezone2.make_aware(fecha_inicio, timezone=timezone2.utc)
+        fecha_fin = fecha_fin.replace(tzinfo=ZoneInfo('UTC'))
+
+        filtros &= Q(fecha_creacion__range=(fecha_inicio, fecha_fin))
+
+    if warehouse:
+        filtros &= Q(warehouse=warehouse)
+    if pedido:
+        filtros &= Q(pedido=pedido)
+    if factura:
+        filtros &= Q(factura=factura)
+    if folio:
+        filtros &= Q(folio=folio)
+
+    encabezados = EncabezadoEmbarque.objects.filter(filtros, is_active=True)
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Embarques"
+
+    # Título
+    ws.merge_cells('A1:G1')
+    title_cell = ws['A1']
+    title_cell.value = "Reporte de Embarques"
+    title_cell.font = Font(name='Tahoma', size=26, bold=True)
+    title_cell.alignment = Alignment(horizontal="left")
+
+    # Fecha de generación
+    now = datetime.now()
+    ws.merge_cells('H1:L1')
+    fecha_generado_cell = ws['H1']
+    fecha_generado_cell.value = "Generado: " + now.strftime('%Y-%m-%d %I:%M:%S %p')
+    fecha_generado_cell.font = Font(name='Tahoma', size=12, bold=True)
+    fecha_generado_cell.alignment = Alignment(horizontal="right", vertical="center")
+
+    # Encabezados de columna
+    headers = [
+        "Folio", "Factura", "Fecha", "Planta", "Nombre del usuario", "No. Pedido", "No. Cliente", "Cliente", "Folio Pallet",
+        "Item (PT, Empaque y Servicio)", "Cantidad", "Fecha Pallet"
+    ]
+    for col_num, header in enumerate(headers, 1):
+        cell = ws.cell(row=2, column=col_num, value=header)
+        cell.font = Font(name='Tahoma', size=12, bold=True, color="FFFFFF")
+        cell.alignment = Alignment(horizontal="center")
+        cell.fill = PatternFill(start_color="D50032", end_color="D50032", fill_type="solid")
+
+    # Agregar datos a partir de la fila 3
+    row_num = 3
+    for encabezado in encabezados:
+        planta = Planta.objects.get(ClavePlanta=encabezado.planta, is_active=True)
+        detalles = ItemQR.objects.filter(folio=encabezado.folio, is_active=True)
+        create_by = CustomUser1.objects.get(NoNomina=encabezado.create_by, is_active=True)
+
+        for detalle in detalles:
+            row_data = [
+                encabezado.folio,
+                encabezado.factura,
+                encabezado.fecha_creacion.strftime('%Y-%m-%d %H:%M'),
+                planta.Planta,
+                create_by.name,
+                encabezado.pedido,
+                encabezado.customer_number,
+                encabezado.customer,
+                detalle.folio_qr,
+                detalle.parte,
+                detalle.cantidad,
+                detalle.fecha,
+            ]
+
+            for col_num, value in enumerate(row_data, 1):
+                cell = ws.cell(row=row_num, column=col_num, value=value)
+                cell.font = Font(name='Tahoma', size=10)
+                cell.fill = PatternFill(start_color="E6E6E6", end_color="E6E6E6", fill_type="solid")
+                cell.border = Border(bottom=Side(style='thin', color="000000"))
+            row_num += 1
+
+    # Ajuste automático del ancho de columnas
+    for column_cells in ws.columns:
+        valid_cells = [cell for cell in column_cells if not isinstance(cell, MergedCell) and cell.value]
+        if valid_cells:
+            max_length = max(len(str(cell.value)) for cell in valid_cells)
+            adjusted_width = min(max_length + 5, 75)
+            ws.column_dimensions[valid_cells[0].column_letter].width = adjusted_width
+
+            # Activar ajuste de texto en cada celda válida
+            for cell in valid_cells:
+                if cell.row > 2:  # Solo aplicar wrap_text si está después de la fila 2
+                    cell.alignment = Alignment(wrap_text=True)
+
+    fecha_actual = datetime.now().strftime('%Y%m%d_%H%M%S')
+    # Exportar el archivo Excel
+    response = HttpResponse(content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    response['Content-Disposition'] = f'attachment; filename=Reporte_Embarques_{fecha_actual}.xlsx'
+    wb.save(response)
+    return response
+
+from utils.service import SFTPFacturasService
+
+
+class SFTPListarArchivosPorFolioAPIView(APIView):
+    """
+    GET /api/sftp/facturas/?folio=FDM_20250326_0017
+    """
+
+    def get(self, request):
+        service = SFTPFacturasService()
+        try:
+            folio = request.query_params.get("folio")
+
+            if not folio:
+                return Response({
+                    "success": False,
+                    "message": "El parámetro 'folio' es requerido",
+                    "data": None
+                }, status=status.HTTP_400_BAD_REQUEST)
+
+            archivos = service.list_files(folio)
+
+            return Response({
+                "success": True,
+                "message": "Archivos obtenidos correctamente",
+                "data": {
+                    "folio": folio,
+                    "total": len(archivos),
+                    "archivos": archivos
+                }
+            }, status=status.HTTP_200_OK)
+
+        except FileNotFoundError:
+            return Response({
+                "success": False,
+                "message": f"No existe la carpeta para el folio '{request.query_params.get('folio')}'",
+                "data": None
+            }, status=status.HTTP_404_NOT_FOUND)
+
+        except ValueError as e:
+            return Response({
+                "success": False,
+                "message": str(e),
+                "data": None
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        except Exception as e:
+            return Response({
+                "success": False,
+                "message": f"Error al listar archivos del SFTP: {str(e)}",
+                "data": None
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+        finally:
+            service.close()
+
+import io
+import zipfile
+from utils.service import SFTPFacturasService
+
+class SFTPDescargarArchivoAPIView(APIView):
+
+    def get(self, request):
+        service = SFTPFacturasService()
+
+        try:
+            folio = request.query_params.get("folio")
+
+            if not folio:
+                return Response({
+                    "success": False,
+                    "message": "folio es requerido",
+                    "data": None
+                }, status=400)
+
+            archivos = service.list_files(folio)
+
+            if not archivos:
+                return Response({
+                    "success": False,
+                    "message": "No hay archivos para este folio",
+                    "data": None
+                }, status=404)
+
+            zip_buffer = io.BytesIO()
+
+            with zipfile.ZipFile(zip_buffer, 'w', zipfile.ZIP_DEFLATED) as zip_file:
+                for archivo in archivos:
+                    try:
+                        ruta = archivo["ruta"].replace("\n", "").strip()  # 👈 limpieza
+                        nombre_archivo = archivo["nombre"]
+
+                        file_obj = service.open_file(folio, nombre_archivo)
+                        contenido = file_obj.read()
+                        file_obj.close()
+
+                        print(nombre_archivo, "SIZE:", len(contenido))  # debug
+
+                        zip_file.writestr(nombre_archivo, contenido)
+
+                    except Exception as e:
+                        print(f"Error con archivo {archivo}: {e}")
+            service.close()
+
+            zip_buffer.seek(0)
+
+            response = HttpResponse(
+                zip_buffer,
+                content_type='application/zip'
+            )
+
+            response['Content-Disposition'] = f'attachment; filename="{folio}.zip"'
+
+            return response
+
+        except Exception as e:
+            service.close()
+            return Response({
+                "success": False,
+                "message": str(e),
+                "data": None
+            }, status=500)
+
+
+# consulta de Item Std pack vista
+def item_std_query(request):
+    item = request.GET.get('item')
+    warehouse = request.GET.get('warehouse')
+
+    if not item:
+        return JsonResponse({'status': 'error', 'message': 'El parámetro item es obligatorio'}, status=400)
+
+    if not warehouse:
+        return JsonResponse({'status': 'error', 'message': 'El parámetro warehouse es obligatorio'}, status=400)
+
+    dsn = cx_Oracle.makedsn(
+        DATABASE_CONFIG['host'],
+        DATABASE_CONFIG['port'],
+        sid=DATABASE_CONFIG['sid']
+    )
+
     connection = None
-    try:
-        # Conectar a la base de datos
-        connection = cx_Oracle.connect(user=DATABASE_CONFIG['username'], password=DATABASE_CONFIG['password'], dsn=dsn)
 
-        # Crear un cursor y ejecutar la consulta para contar las líneas de la orden
+    try:
+        connection = cx_Oracle.connect(
+            user=DATABASE_CONFIG['username'],
+            password=DATABASE_CONFIG['password'],
+            dsn=dsn
+        )
+
         cursor = connection.cursor()
 
-        # Consulta para verificar si la orden de compra existe
-        #query = "SELECT COUNT(*) FROM XXGQ.XXGQ_PO_LINES_V WHERE ORDER_NUMBER = :order_number"
         query = """
-                   select * from APPS.XXGQ_INV_DCTO_EMBARQUE where SHIPPING_NUMBER =  :order_number
-               """
+            SELECT *
+            FROM APPS.XXGQ_INV_EMB_AVAILABILITY
+            WHERE item = :item
+              AND warehouse = :warehouse
+        """
 
-        cursor.execute(query, [order_number])
+        cursor.execute(query, [item, warehouse])
 
-        # Obtener el resultado
+        row = cursor.fetchone()
+
+        if not row:
+            return JsonResponse({
+                'status': 404,
+                'message': f'No se encontró información para el item {item} en el warehouse {warehouse}.'
+            })
+
+        columns = [col[0] for col in cursor.description]
+        data = dict(zip(columns, row))
+
+        return JsonResponse({
+            'status': 200,
+            'message': 'success',
+            'data': data
+        })
+
+    except cx_Oracle.DatabaseError as e:
+        error, = e.args
+        return JsonResponse({'status': 'error', 'message': error.message}, status=500)
+
+    finally:
+        if connection:
+            connection.close()
+
+# filtrar items de empaque
+def get_items_emp_std(request):
+    warehouse = request.GET.get('warehouse')
+    q = request.GET.get('q')
+
+    if not warehouse:
+        return JsonResponse({'estatus': 'error', 'message': 'warehouse obligatorio'}, status=400)
+
+    dsn = cx_Oracle.makedsn(
+        DATABASE_CONFIG['host'],
+        DATABASE_CONFIG['port'],
+        sid=DATABASE_CONFIG['sid']
+    )
+
+    connection = cx_Oracle.connect(
+        user=DATABASE_CONFIG['username'],
+        password=DATABASE_CONFIG['password'],
+        dsn=dsn
+    )
+
+    try:
+        cursor = connection.cursor()
+
+        # LISTA
+        if not q:
+            query = """
+                SELECT *
+                FROM (
+                    SELECT
+                        WAREHOUSE, CATEGORIA, ITEM, ITEM_DESCRIPTION,
+                        ON_HAND, AVAILABILITY, LOCATOR, COSTO, PRECIO,
+                        LARGO, ANCHO, ALTURA, PESO,
+                        UNIDAD_PESO, UNIDAD_DIMENSIONES,
+                        STATUS_FLAG, STATUS_DESCRIPTION,
+                        ORDER_NUMBER, NAME,
+                        ROW_NUMBER() OVER (
+                            PARTITION BY WAREHOUSE, ITEM
+                            ORDER BY ORDER_NUMBER DESC
+                        ) rn
+                    FROM APPS.XXGQ_INV_EMB_EMPAQUES_SERVICIOS
+                    WHERE CATEGORIA = 'ENVASES Y EMPAQUES'
+                      AND WAREHOUSE = :warehouse
+                )
+                WHERE rn = 1
+                FETCH FIRST 50 ROWS ONLY
+            """
+
+            cursor.execute(query, {"warehouse": warehouse})
+
+        # SEARCH
+        else:
+            query = """
+                SELECT *
+                FROM (
+                    SELECT
+                        WAREHOUSE, CATEGORIA, ITEM, ITEM_DESCRIPTION,
+                        ON_HAND, AVAILABILITY, LOCATOR, COSTO, PRECIO,
+                        LARGO, ANCHO, ALTURA, PESO,
+                        UNIDAD_PESO, UNIDAD_DIMENSIONES,
+                        STATUS_FLAG, STATUS_DESCRIPTION,
+                        ORDER_NUMBER, NAME,
+                        ROW_NUMBER() OVER (
+                            PARTITION BY WAREHOUSE, ITEM
+                            ORDER BY ORDER_NUMBER DESC
+                        ) rn
+                    FROM APPS.XXGQ_INV_EMB_EMPAQUES_SERVICIOS
+                    WHERE CATEGORIA = 'ENVASES Y EMPAQUES'
+                      AND WAREHOUSE = :warehouse
+                      AND (
+                          UPPER(ITEM) LIKE UPPER(:q)
+                          OR UPPER(ITEM_DESCRIPTION) LIKE UPPER(:q)
+                      )
+                )
+                WHERE rn = 1
+            """
+
+            cursor.execute(query, {
+                "warehouse": warehouse,
+                "q": f"%{q}%"
+            })
+
         result = cursor.fetchall()
-        columns = [col[0] for col in cursor.description]  # Nombres de columnas
-
-        # Formatear los resultados como una lista de diccionarios
+        columns = [col[0] for col in cursor.description]
         data = [dict(zip(columns, row)) for row in result]
-
-        if data.__len__() == 0:
-            return JsonResponse({'data': data, 'status': 405, 'message': 'No se encontro el número de pedido de venta.'})
         # Retornar los datos en formato JSON
         return JsonResponse({'message': 'success', 'data': data,'status': 200 }, safe=False)
     except cx_Oracle.DatabaseError as e:
@@ -2938,137 +4036,86 @@ def get_oracle_data(request):
         if connection:
             connection.close()
 
-# class BillOfLadingPDFView(APIView):
-#
-#     def get(self, request):
-#         buffer = BytesIO()
-#         doc = SimpleDocTemplate(buffer, pagesize=letter)
-#         elements = []
-#         styles = getSampleStyleSheet()
-#
-#         # Obtener folio desde query params
-#         folio = request.query_params.get('folio')
-#         if not folio:
-#             return Response({'msg': 'El parámetro "folio" es requerido.'}, status=405)
-#
-#         # Buscar el embarque
-#         try:
-#             embarque = EncabezadoEmbarque.objects.get(folio=folio)
-#         except EncabezadoEmbarque.DoesNotExist:
-#             return Response({'msg': 'El folio ingresado no existe.'}, status=405)
-#
-#         # Definir estilos
-#         title_style = ParagraphStyle(
-#             name='CenterTitle',
-#             parent=styles['Heading1'],
-#             alignment=TA_CENTER,
-#             textColor=colors.white,
-#             backColor=colors.black,
-#             fontSize=14,
-#             spaceAfter=12,
-#         )
-#
-#         section_header_style = ParagraphStyle(
-#             name='SectionHeader',
-#             parent=styles['Heading3'],
-#             alignment=TA_CENTER,
-#             textColor=colors.white,
-#             backColor=colors.black,
-#             fontSize=12,
-#             spaceBefore=12,
-#             spaceAfter=6,
-#         )
-#
-#         label_style = ParagraphStyle(
-#             name='LabelStyle',
-#             parent=styles['Normal'],
-#             fontSize=10,
-#             spaceAfter=2,
-#             spaceBefore=4,
-#         )
-#
-#         # Título
-#         elements.append(Paragraph("BILL OF LADING", title_style))
-#
-#         # Número de embarque dinámico
-#         elements.append(Paragraph(f"<b>Shipping Number / No. Embarque:</b> {embarque.folio}", styles['Normal']))
-#         elements.append(Spacer(1, 12))
-#
-#         # Información de la empresa
-#         company_info = [
-#             ["Company Name/Razón Social:", ''],#embarque.empresa.nombre],
-#             ["Tax ID/RFC:", ''],#embarque.empresa.rfc],
-#             ["Address/Dirección:", ''],#embarque.empresa.direccion],
-#             ["Phone/Teléfono:", ''],#embarque.empresa.telefono]
-#         ]
-#         company_table = Table(company_info, colWidths=[200, 330])
-#         company_table.setStyle(TableStyle([
-#             ('BOX', (0, 0), (-1, -1), 1, colors.black),
-#             ('VALIGN', (0, 0), (-1, -1), 'TOP'),
-#             ('LEFTPADDING', (0, 0), (-1, -1), 6),
-#         ]))
-#         elements.append(company_table)
-#         elements.append(Spacer(1, 12))
-#
-#         # Facturación
-#         elements.append(Paragraph("BILL TO / FACTURAR A", section_header_style))
-#         bill_to_data = [
-#             ["Company Name / Razón Social:", ''],#embarque.cliente.razon_social],
-#             ["Address / Dirección:", '']#embarque.cliente.direccion]
-#         ]
-#         bill_to_table = Table(bill_to_data, colWidths=[200, 330])
-#         bill_to_table.setStyle(TableStyle([
-#             ('BOX', (0, 0), (-1, -1), 1, colors.black),
-#             ('LEFTPADDING', (0, 0), (-1, -1), 6),
-#         ]))
-#         elements.append(bill_to_table)
-#         elements.append(Spacer(1, 12))
-#
-#         # Destino del embarque
-#         elements.append(Paragraph("SHIP TO / EMBARCAR A", section_header_style))
-#         ship_to_data = [
-#             ["Company Name / Razón Social:", ''],#embarque.destino.nombre],
-#             ["Address / Dirección:", '']#embarque.destino.direccion]
-#         ]
-#         ship_to_table = Table(ship_to_data, colWidths=[200, 330])
-#         ship_to_table.setStyle(TableStyle([
-#             ('BOX', (0, 0), (-1, -1), 1, colors.black),
-#             ('LEFTPADDING', (0, 0), (-1, -1), 6),
-#         ]))
-#         elements.append(ship_to_table)
-#         elements.append(Spacer(1, 12))
-#
-#         # Transportista
-#         elements.append(Paragraph("CARRIER / LÍNEA TRANSPORTISTA", section_header_style))
-#         carrier_data = [
-#             ["Trailer number / No Caja:", ''],#embarque.numero_caja],
-#             ["Carrier / Línea Transportista:", ''],#embarque.transportista.nombre],
-#             ["Pallets Qty / Cantidad de Pallets:", ''],#str(embarque.cantidad_pallets)],
-#             ["Net Weight / Peso Neto:", ''],#f"{embarque.peso_neto} Kg"],
-#             ["Gross Weight / Peso Bruto:", ''],#f"{embarque.peso_bruto} Kg"],
-#             ["Invoice / Factura:", ''],#embarque.factura],
-#             ["UUID:", ''],#embarque.uuid],
-#             ["Date / Fecha:", '']#embarque.fecha.strftime('%Y-%m-%d')]
-#         ]
-#         carrier_table = Table(carrier_data, colWidths=[200, 330])
-#         carrier_table.setStyle(TableStyle([
-#             ('GRID', (0, 0), (-1, -1), 0.75, colors.black),
-#             ('LEFTPADDING', (0, 0), (-1, -1), 6),
-#             ('VALIGN', (0, 0), (-1, -1), 'TOP'),
-#         ]))
-#         elements.append(carrier_table)
-#
-#         # Pie de página
-#         elements.append(Spacer(1, 16))
-#         footer = Paragraph(
-#             "EXPORT UNDER ART. 108 OF THE CUSTOMS LAW ON FOREIGN TRADE / EXPORTACIÓN BAJO EL ART. 108 DE LA LEY ADUANERA DE COMERCIO EXTERIOR.",
-#             styles['Normal']
-#         )
-#         elements.append(footer)
-#
-#         # Generar y retornar PDF
-#         doc.build(elements)
-#         buffer.seek(0)
-#         return FileResponse(buffer, as_attachment=True, filename=f"bill_of_lading_{folio}.pdf")
+class ItemQRValidate(APIView):
 
+    def post(self, request):
+        try:
+            folio_qr = request.data.get('folio_qr')
+            parte = request.data.get('parte')
+            wh = request.data.get('wh')
 
+            # Validaciones
+            if not folio_qr:
+                return Responses.error(
+                    data={"msg": "folio_qr es requerido"},
+                    status=400
+                )
+
+            if not parte:
+                return Responses.error(
+                    data={"msg": "parte es requerido"},
+                    status=400
+                )
+
+            if not wh:
+                return Responses.error(
+                    data={"msg": "wh es requerido"},
+                    status=400
+                )
+
+            # Subquery para estatus del encabezado
+            encabezado_sub = EncabezadoEmbarque.objects.filter(
+                folio=OuterRef('folio')
+            ).values('estatus_id')[:1]
+
+            print("INPUT:", folio_qr, parte, wh)
+
+            query = ItemQR.objects.annotate(
+                estatus_id_encabezado=Subquery(encabezado_sub)
+            ).filter(
+                folio_qr=folio_qr,
+                parte=parte,
+                is_active=True,
+                folio__in=EncabezadoEmbarque.objects.filter(warehouse=wh).values('folio')
+            ).exclude(
+                estatus_id_encabezado=5
+            )
+
+            print("SQL:", query.query)
+            print("COUNT:", query.count())
+
+            for item in query.values('folio', 'folio_qr', 'parte', 'is_active', 'estatus_id_encabezado'):
+                print(item)
+            # Validación
+            existe = ItemQR.objects.annotate(
+                estatus_id_encabezado=Subquery(encabezado_sub)
+            ).filter(
+                folio_qr=folio_qr,
+                parte=parte,
+                is_active=True,
+                folio__in=EncabezadoEmbarque.objects.filter(warehouse=wh).values('folio')
+            ).exclude(
+                estatus_id_encabezado=5  # Cancelado
+            ).exists()
+
+            if existe:
+                return Responses.success(
+                    data={
+                        "valid": False,
+                        "msg": "QR ya escaneado en un embarque activo en esta Planta"
+                    }
+                )
+
+            return Responses.success(
+                data={
+                    "valid": True,
+                    "msg": "QR válido para escaneo"
+                }
+            )
+
+        except Exception as e:
+            return Responses.error(
+                data={"msg": str(e)},
+                status=500
+            )
+            

@@ -67,7 +67,8 @@ def consulta_items_ebs(request):
                             TRIM(PRIMARY_UNIT_OF_MEASURE) AS PRIMARY_UNIT_OF_MEASURE,
                             NULL AS NET_VALUE
                         FROM SingleSignOnMcx.dbo.ItemsEbs
-                        WHERE TRIM(ORG_NAME) = (
+                        WHERE TRIM(USER_ITEM_TYPE) <> 'PRODUCTO TERMINADO'
+                            AND TRIM(ORG_NAME) = (
                                 SELECT 
                                     CASE Planta 
                                         WHEN 'BLACK HAWK' THEN 'BLACKHAWK DE MEXICO'
@@ -96,7 +97,8 @@ def consulta_items_ebs(request):
                             TRIM(DESCRIPTION) AS DESCRIPTION, 
                             TRIM(PRIMARY_UNIT_OF_MEASURE) AS PRIMARY_UNIT_OF_MEASURE
                         FROM SingleSignOnMcx.dbo.ItemsEbs
-                        WHERE TRIM(ORG_NAME) = (
+                        WHERE TRIM(USER_ITEM_TYPE) <> 'PRODUCTO TERMINADO'
+                            AND TRIM(ORG_NAME) = (
                                 SELECT 
                                     CASE Planta 
                                         WHEN 'BLACK HAWK' THEN 'BLACKHAWK DE MEXICO'

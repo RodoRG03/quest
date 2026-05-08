@@ -295,7 +295,9 @@ class CrearEncabezadoOrdenSalida(APIView):
         except Exception as e:
             return Responses.error(data={'msg': 'Error en el servicio', 'ex': str(e)})
 
+
 class ActualizarEstatusOrden(APIView):
+
     def put(self, request):
         # Convertir el ID del nuevo estatus a entero
         nuevo_estatus_id = request.data.get('nuevo_estatus_id')
@@ -374,6 +376,7 @@ class ActualizarEstatusOrden(APIView):
         # Si el estatus no es 5, retornar respuesta de éxito sin enviar correo
         return Responses.success(data={'message': 'Estatus actualizado correctamente'})
 
+
 # Función para enviar correo electrónico con archivos adjuntos
 def send_mail_with_attachments(subject, message, from_email, recipient_list, html_message=None, attachments=[]):
     email = EmailMessage(subject, message, from_email, recipient_list)
@@ -384,7 +387,9 @@ def send_mail_with_attachments(subject, message, from_email, recipient_list, htm
         email.attach_file(attachment)
     email.send()
 
+
 class EditarOrden(APIView):
+
     def put(self, request, folio):
         try:
             # Buscar la orden por el folio
@@ -455,6 +460,10 @@ class CrearDetalleOrdenSalida(APIView):
 
 
 class DetalleOrdenSalidaListView(APIView):
+<<<<<<< HEAD
+=======
+
+>>>>>>> embCamb
     def get(self, request, folio):
         retorno_param = request.query_params.get('retorno', None)
 
@@ -980,6 +989,10 @@ class MotivosDetail(APIView):
 
 # Adjuntos ordenes
 class AdjuntoOrdenesList(APIView):
+<<<<<<< HEAD
+=======
+
+>>>>>>> embCamb
     def get(self, request):
         try:
             adjunto = AdjuntosOrdenes.objects.all().order_by('id')
@@ -1082,6 +1095,10 @@ class AdjuntoOrdenesList(APIView):
 
 
 class AdjuntoOrdenesDetail(APIView):
+<<<<<<< HEAD
+=======
+
+>>>>>>> embCamb
     def get_object(self, pk):
         try:
             return AdjuntosOrdenes.objects.get(pk=pk)
@@ -1566,6 +1583,10 @@ class ClaveRequerimientoDetail(APIView):
 
 
 class ImagenesAplicativoList(APIView):
+<<<<<<< HEAD
+=======
+
+>>>>>>> embCamb
     def get(self, request):
         imagenes = ImagenesAplicativo.objects.all()
         serializer = ImagenesAplicativoSerializer(imagenes, many=True)
@@ -1573,6 +1594,10 @@ class ImagenesAplicativoList(APIView):
 
 
 class EnviarCorreoAprobadores(APIView):
+<<<<<<< HEAD
+=======
+
+>>>>>>> embCamb
     def post(self, request):
         try:
             # Obtener los datos del request

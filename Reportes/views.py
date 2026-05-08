@@ -1,9 +1,9 @@
 import datetime
 import os
+from zoneinfo import ZoneInfo
 import qrcode
 from io import BytesIO
 from pytz import timezone
-
 import requests
 import openpyxl
 from django.core.files.base import ContentFile
@@ -18,7 +18,10 @@ from OrdenEntrada.models import Transportista, EstatusOE, AdjuntosFactura, Adjun
 from django.http import HttpResponse
 from django.template.loader import render_to_string
 from datetime import datetime
+<<<<<<< HEAD
 
+=======
+>>>>>>> embCamb
 from OSQuestum import settings
 from OrdenSalida.models import AdjuntosOrdenes
 
@@ -305,15 +308,43 @@ def generar_reporte(request, folio):
     codigo_qr = None
 
     try:
-        
+        # Obtener información de la primera API
+        url_info_orden = f'https://198.19.82.227/OrdenSalida/AddOrdenes/{folio}/'
+        response_info_orden = requests.get(url_info_orden)
+        data_info_orden = response_info_orden.json()
+
+        id_cliente_proveedor = data_info_orden['data'][0]['cliente_proveedor']
+
+        # Obtener detalle de la orden desde la segunda API
+        url_detalle_orden = f'https://198.19.82.227/OrdenSalida/DetalleOrden/{folio}/'
+        response_detalle_orden = requests.get(url_detalle_orden)
+        data_detalle_orden = response_detalle_orden.json()
+
+        # Obtener historial de flujo de aprobación
+        url_Historial_FlujoAp = f'https://198.19.82.227/OrdenSalida/historial-orden/?folio={folio}'
+        response_Historial_FlujoAp = requests.get(url_Historial_FlujoAp)
+        data_Historial_FlujoAp = response_Historial_FlujoAp.json()
+
+        # Obtener detalle de embarque
+        url_embarque_detalle = f'https://198.19.82.227/Embarques/EmbarqueDetalle/{folio}/'
+        response_embarque_detalle = requests.get(url_embarque_detalle)
+        data_embarque_detalle = response_embarque_detalle.json()
+
+        # Obtener ubicación de proveedor
+        url_ubicacion = f'https://198.19.82.227/OrdenSalida/proveedores/{id_cliente_proveedor}/'
+        response_ubicacion = requests.get(url_ubicacion)
+        data_ubicacion = response_ubicacion.json()
+
+       
         # Obtener codigo qr
         project_base_directory = settings.BASE_DIR
-        archivo_codigo_qr = 'OrdenesFiles/'+ folio+ '/Codigo_qr/'+ folio + '_qr.png'
+        archivo_codigo_qr = 'OrdenesFiles', folio, 'Codigo_qr', folio+'.png'
         #codigo_qr = os.path.join(project_base_directory, 'OrdenesFiles', folio, 'Codigo_qr', folio + '.png')
         
         if AdjuntosOrdenes.objects.filter(archivo_codigo_qr=archivo_codigo_qr).exists():
             # Obtener codigo qr
-            codigo_qr = os.path.join(project_base_directory, 'OrdenesFiles', folio, 'Codigo_qr', folio+'.png')
+            #codigo_qr = os.path.join(project_base_directory, 'OrdenesFiles', folio, 'Codigo_qr', folio+'.png')
+            codigo_qr = os.path.join(project_base_directory, 'OrdenesFiles', folio, 'Codigo_qr', folio+'_qr.png')
         else:
             # Contenido del QR
             data = f"Folio: {folio}"  # Cambia esto por el contenido dinámico
@@ -343,38 +374,6 @@ def generar_reporte(request, folio):
                                                      archivo_codigo_qr=qr_file)
             codigo_qr = os.path.join(project_base_directory, 'OrdenesFiles', folio, 'Codigo_qr', folio+'_qr.png')
 
-
-
-        
-        # Obtener información de la primera API
-        url_info_orden = f'https://salidamaterial.questum.com:8070/OrdenSalida/AddOrdenes/{folio}/'
-        response_info_orden = requests.get(url_info_orden)
-        data_info_orden = response_info_orden.json()
-
-        id_cliente_proveedor = data_info_orden['data'][0]['cliente_proveedor']
-
-        # Obtener detalle de la orden desde la segunda API
-        url_detalle_orden = f'https://salidamaterial.questum.com:8070/OrdenSalida/DetalleOrden/{folio}/'
-        response_detalle_orden = requests.get(url_detalle_orden)
-        data_detalle_orden = response_detalle_orden.json()
-
-        # Obtener historial de flujo de aprobación
-        url_Historial_FlujoAp = f'https://salidamaterial.questum.com:8070/OrdenSalida/historial-orden/?folio={folio}'
-        response_Historial_FlujoAp = requests.get(url_Historial_FlujoAp)
-        data_Historial_FlujoAp = response_Historial_FlujoAp.json()
-
-        # Obtener detalle de embarque
-        url_embarque_detalle = f'https://salidamaterial.questum.com:8070/Embarques/EmbarqueDetalle/{folio}/'
-        response_embarque_detalle = requests.get(url_embarque_detalle)
-        data_embarque_detalle = response_embarque_detalle.json()
-
-        # Obtener ubicación de proveedor
-        url_ubicacion = f'https://salidamaterial.questum.com:8070/OrdenSalida/proveedores/{id_cliente_proveedor}/'
-        response_ubicacion = requests.get(url_ubicacion)
-        data_ubicacion = response_ubicacion.json()
-
-       
-       
 
     except requests.exceptions.RequestException as e:
         # Manejo de errores de red

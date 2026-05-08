@@ -2,7 +2,7 @@ from django.db import connection
 from pytz import timezone
 from rest_framework import serializers
 
-from Embarques.models import Embarques
+# from Embarques.models import Embarques
 from flujo_aprobacion.models import FlujoAprobacion
 from usuario.models import CustomUser1
 from usuario.views import ListarAreas

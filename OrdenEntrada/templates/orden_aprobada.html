@@ -111,7 +111,6 @@
           },
           body: JSON.stringify({ aprobado: 1 }), // Cambia 'true' por el valor que desees enviar
         })
-        .then(response => response.json())
         .then(data => {
           // Imprimir la respuesta en la consola del navegador
           console.log('Respuesta de la API:', data);

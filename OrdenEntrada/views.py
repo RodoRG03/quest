@@ -1362,14 +1362,20 @@ class ActualizarEstatusTransportista(APIView):
         except Exception as e:
             return Responses.error(message=str(e), status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
+<<<<<<< HEAD
+=======
+
+>>>>>>> embCamb
 from django.http import JsonResponse
 import logging
 
 # Configuración de la conexión
 DATABASE_CONFIG = {
     'username': 'mcxapps',
-    'password': 'c0t0n3l',
-    'host': '0982621db1.corp.quimmco.com.mx',
+    # 'password': 'c0t0n3l',
+    # 'host': '0982621db1.corp.quimmco.com.mx',
+    'password': 'mcx4ppsd3v',
+    'host': 'devdb1.corp.quimmco.com.mx',
     'port': '1531',
     'sid': 'EBSP'
 }

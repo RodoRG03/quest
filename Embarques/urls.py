@@ -12,11 +12,20 @@ from .views import EmbarqueListView, EmbarqueDetailView, TransportistaList, Tran
     get_items_empaque, get_items_servicio, availability_query_items, CatalogoLeyendaAPIView, \
     CatalogoLeyendaDetailAPIView, EncabezadoEmbarqueStdpackAPIView, FileView, generar_reporte, get_oracle_data, \
     EncabezadoConfEmpAPIView  # , BillOfLadingPDFView
+    SFTPListarArchivosPorFolioAPIView, SFTPDescargarArchivoAPIView, CancelarEmbarqueView, ListFilesFacturaXMLAPIView, \
+    MotivosFotografiaAPIView, FotografiaListAPIView, FotografiaDetailAPIView, FileVigilanciaListAPIView, \
+    InformacionDocumentosListAPIView, InformacionDocumentosDetailAPIView, UpdateEstatusEmbarquesAPIView, \
+    NotificacionEmbarque, get_items_empaque, get_items_servicio, availability_query_items, CatalogoLeyendaAPIView, \
+    CatalogoLeyendaDetailAPIView, EncabezadoEmbarqueStdpackAPIView, EncabezadoConfEmpAPIView, FileView, \
+    generar_reporte, get_oracle_data, export_transportistas, export_transportistas2, export_transportistas3, \
+    item_std_query, get_items_emp_std, ItemQRValidate
 
 urlpatterns = [
     path('AddEmbarques/', EmbarqueListView.as_view(), name='embarque-list'),
     path('ListaEmbarques/<str:folio>/', EmbarqueDetailView.as_view()),
     path('EmbarqueDetalle/<str:folio>/', EmbarqueDetailView.as_view(), name='embarque-detail'),
+
+    #
     path('transportista/', TransportistaList.as_view(), name='embarque-transportista'),
     path('transportista/<int:pk>/', TransportistaDetail.as_view(), name='embarque-transportista-detail'),
     path('tamaño_unidad/', TamanoUnidadesList.as_view(), name='tamaño-unidad-list'),
@@ -75,6 +84,9 @@ urlpatterns = [
     path('encabezado-embarque/', EncabezadoEmbarqueAPIView.as_view(), name='encabezado-embarque'),
     path('encabezado-embarque/<str:folio>/', EncabezadoEmbarqueDetailView.as_view(), name='encabezado-embarque-detail'),
 
+    # cancelar embarque
+    path('cancelar-embarque/<str:folio>/', CancelarEmbarqueView.as_view(), name='cancelar-embarque'),
+
     # item qr
     path('item-qr/', ItemQRAPIView.as_view(), name='item-qr-list'),
     path('item-qr/<int:pk>/', ItemQRDetailAPIView.as_view(), name='item-qr-detail'),
@@ -92,6 +104,9 @@ urlpatterns = [
     # crud fotografias
     path('fotografias/', FotografiaListAPIView.as_view(), name='fotografia-list'),
     path('fotografias/<int:pk>/', FotografiaDetailAPIView.as_view(), name='fotografia-detail'),
+
+    # listar archivos vigilancia
+    path('files-vigilancia/', FileVigilanciaListAPIView.as_view(), name='vigilancia-files-list'),
 
     # info documentos
     path('info-documentos/', InformacionDocumentosListAPIView.as_view(), name='info-documentos'),
@@ -126,10 +141,32 @@ urlpatterns = [
 
     #Generar reportes x tipo
     path('generar-reporte/<str:folio>/<int:tipo>/', generar_reporte, name='generar_reporte'),
+    path('generar-reporte/<str:folio>/<int:tipo>/<str:nomina>/', generar_reporte, name='generar_reporte'),
 
     # consultar oracle data
     path('get-oracle-data/', get_oracle_data, name='get-oracle-data'),
     # bill of lading
     #path('bill-of-lading/', BillOfLadingPDFView.as_view(), name='bill-of-lading'),
 
+    # Excel
+    path('excel1/', export_transportistas, name='excel1'),
+    path('excel2/', export_transportistas2, name='excel2'),
+    path('excel3/', export_transportistas3, name='excel3'),
+
+    path(
+        "sftp/facturas/",
+        SFTPListarArchivosPorFolioAPIView.as_view(),
+        name="sftp-listar-archivos-folio"
+    ),
+    path(
+        "sftp/facturas/descargar/",
+        SFTPDescargarArchivoAPIView.as_view(),
+        name="sftp-descargar-archivo"
+    ),
+
+    path('item-std-value/', item_std_query, name='item-standard-pack'),
+    path('item-emp-std/', get_items_emp_std, name='item-emp-standard-pack'),
+
+    # item qr
+    path('item-qr-validate/', ItemQRValidate.as_view(), name='item-qr-list'),
 ]

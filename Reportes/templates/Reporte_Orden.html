@@ -131,7 +131,8 @@
 
 
     // URL de la API que devuelve la imagen
-     const apiUrl = `https://salidamaterial.questum.com:8070/OrdenSalida/api/file/?folio={{ orden.folio }}&filename={{ orden.folio }}_qr.png&tipo=Codigo_qr`;
+     //const apiUrl = `https://salidamaterial.questum.com:8070/OrdenSalida/api/file/?folio={{ orden.folio }}&filename={{ orden.folio }}_qr.png&tipo=Codigo_qr`;
+     const apiUrl = `https://198.19.82.227/OrdenSalida/api/file/?folio={{ orden.folio }}&filename={{ orden.folio }}_qr.png&tipo=Codigo_qr`;
 
     // Función para obtener la imagen desde la API
     async function fetchQrImage() {
@@ -157,7 +158,8 @@
 
 
     // URL de la API que devuelve la imagen
-    const logoUrl = "https://salidamaterial.questum.com:8070/OrdenSalida/api/file/?tipo=logo";
+    //const logoUrl = "https://salidamaterial.questum.com:8070/OrdenSalida/api/file/?tipo=logo";
+    const logoUrl = "https://198.19.82.227/OrdenSalida/api/file/?tipo=logo";
 
     // Función para obtener la imagen desde la API
     async function fetchLogoImage() {

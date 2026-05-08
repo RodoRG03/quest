@@ -88,13 +88,13 @@
         }
         </style>
         <script>
-        async function descargarPDF() {
+        async function descargarPDF(nombreArchivo) {
             const contenido = document.getElementById('contenido');
 
             // Opciones para la generación del PDF
             const opciones = {
                 margin: 0.1,
-                filename: 'reporte.pdf',
+                filename:  nombreArchivo,
                 image: { type: 'jpeg', quality: 0.98 },
                 html2canvas: { scale: 2 },
                 jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
@@ -104,8 +104,8 @@
             await html2pdf().from(contenido).set(opciones).save();
         }
             // URL de la API que devuelve la imagen
-    //const logoUrl = "http://198.19.82.227:8080/OrdenSalida/api/file/?tipo=logo";
-    const logoUrl = "https://test-salidamaterial.questum.net:8070/OrdenSalida/api/file/?tipo=logo";
+    const logoUrl = "http://198.19.180.96:8080/OrdenSalida/api/file/?tipo=logo";
+    //const logoUrl = "https://test-salidamaterial.questum.net:8070/OrdenSalida/api/file/?tipo=logo";
     // Función para obtener la imagen desde la API
     async function fetchLogoImage() {
         try {
@@ -157,7 +157,7 @@
               <td class="table-cell" colspan="2"><strong>Address/Dirección:</strong> {{oracle.0.DIRECCION}}</td>
             </tr>
             <tr>
-              <td class="table-cell" colspan="2"><strong>Phone/Teléfono:</strong> INCOTERM</td>
+              <td class="table-cell" colspan="2"><strong>Phone/Teléfono:</strong> {{oracle.0.TELEFONO}}</td>
             </tr>
             <tr class="table-row-space"></tr>
             <tr>
@@ -210,7 +210,7 @@
         </div>
 
         <div class="boton-flotante">
-            <button onclick="descargarPDF()" class="btn btn-success btn-lg">
+            <button onclick="descargarPDF(`BillOfLading-{{encabezado.0.folio}}.pdf`)" class="btn btn-success btn-lg">
                 <i class="bi bi-cloud-download"></i>
             </button>
         </div>

@@ -3,7 +3,7 @@ from django.db.models.signals import post_save
 from django.dispatch import receiver
 from rest_framework import generics
 from rest_framework.views import APIView
-from utils.ActiveDirectory import validar_usuario
+#from utils.ActiveDirectory import validar_usuario
 from OrdenEntrada.models import HorarioPlanta
 from utils.responses import Responses
 from .models import Perfil, Planta, PlantasUsuario, ModulosPerfil, CustomUser1, Modulos
@@ -264,6 +264,7 @@ class CustomUserLogin(APIView):
             username = request.data.get('username')
             password = request.data.get('password')
 
+<<<<<<< HEAD
             es_valido, info_usuario = validar_usuario(username, password)
 
             # Verificar si la autenticación fue exitosa
@@ -273,6 +274,17 @@ class CustomUserLogin(APIView):
 
             # Si el usuario está en Active Directory, intenta autenticarlo con Django
             usuario = CustomUser1.objects.get(NoNomina=numero_nomina)
+=======
+
+            # # Verificar si la autenticación fue exitosa
+            # if es_valido:
+            #     # Capturar el número de nómina del diccionario info_usuario
+            #     numero_nomina = info_usuario['NoNomina'][0]
+            #     print(f"Número de Nómina: {numero_nomina}")
+
+            # Si el usuario está en Active Directory, intenta autenticarlo con Django
+            usuario = CustomUser1.objects.get(NoNomina=username)
+>>>>>>> embCamb
 
             if not usuario:
                 return Responses.error(data={'error': 'Credenciales inválidas'})
@@ -293,7 +305,11 @@ class CustomUserLogin(APIView):
             return Responses.success(data={
                 'NoNomina': usuario.NoNomina,
                 'username': usuario.name,
+<<<<<<< HEAD
                 'email': usuario.email,  # Puedes añadir otros campos según tus necesidades
+=======
+                'email': usuario.email,
+>>>>>>> embCamb
                 'perfil_id': id_perfil,
                 'perfil': perfil,
                 'modulos_activos': modulo_serializer.data,
@@ -305,6 +321,10 @@ class CustomUserLogin(APIView):
             print(e)
             return Responses.error(data={'error': 'Error en el servidor'})
 
+<<<<<<< HEAD
+=======
+
+>>>>>>> embCamb
 class PlantasUsuarioByno_nomina(APIView):
     def get(self, request):
         try:

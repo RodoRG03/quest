@@ -1,5 +1,6 @@
 from ldap3 import Server, Connection, SIMPLE, ALL, SUBTREE
 
+#from pyad import aduser
 
 
 def validar_usuario(usuario, password):
